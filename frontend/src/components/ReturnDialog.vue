@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import {ref,watch} from 'vue'
+import {api,notify,useAction,usePage} from '../api'
+import type {Loan} from '../types'
+import BookCover from './BookCover.vue'
+import SearchBox from './SearchBox.vue'
+import Modal from './Modal.vue'
+import EmptyState from './EmptyState.vue'
+import Status from './Status.vue'
+import Pager from './Pager.vue'
+const props=defineProps<{initial?:string;loan?:Loan}>()
+const emit=defineEmits<{close:[];done:[loan:Loan]}>()
+const q=ref(props.initial||props.loan?.barcode||'')
+const selected=ref(props.loan)
+const {busy,execute}=useAction()
+const {data,loading,search,load}=usePage<Loan>('/loans',()=>({q:q.value,state:'active'}),5)
+watch(q,search)
+watch(data,page=>{
+  if(q.value)selected.value=page.items.find(i=>i.barcode===q.value.toUpperCase().trim())
+})
+function giveBack(){
+  if(!selected.value)return
+  void execute(async()=>{
+    const loan=await api<Loan>('/loans/'+selected.value!.id+'/return','POST')
+    notify('已归还《'+loan.title+'》，请放回 '+loan.shelf)
+    emit('done',loan)
+  })
+}
+</script>
+<template>
+<Modal title="办理还书" @close="emit('close')">
+  <div class="stack">
+    <template v-if="selected">
+      <div class="dialog-title"><BookCover :title="selected.title"/><div class="grow"><h3>{{selected.title}}</h3>
+        <p>{{selected.author}} · {{selected.barcode}}</p></div><Status :state="selected.state"/></div>
+      <dl class="detail-grid"><div><dt>借阅读者</dt><dd>{{selected.name}}</dd></div><div><dt>借阅证号</dt><dd>{{selected.cardNo}}</dd></div>
+        <div><dt>借出日期</dt><dd>{{selected.borrowedAt.slice(0,10)}}</dd></div><div><dt>应还日期</dt><dd>{{selected.dueDate}}</dd></div></dl>
+      <p class="hint">归还后此册将恢复可借，请将图书放回 {{selected.shelf}}。</p>
+    </template>
+    <template v-else>
+      <SearchBox v-model="q" placeholder="扫描馆藏码，或搜索书名、读者姓名、证号"/>
+      <div class="pick-list">
+        <button v-for="loan in data.items" :key="loan.id" @click="selected=loan"><BookCover :title="loan.title"/>
+          <div class="grow"><b>{{loan.title}}</b><small>{{loan.name}} · {{loan.barcode}}</small></div><Status :state="loan.state"/>
+        </button>
+        <EmptyState v-if="!data.items.length" :loading="loading" message="未找到未归还的借阅记录"/>
+      </div>
+      <Pager v-if="data.total>data.size" :data="data" @change="load"/>
+    </template>
+  </div>
+  <template #footer>
+    <button class="btn" v-if="selected" @click="q='';selected=undefined">重新选择</button>
+    <button class="btn" v-else @click="emit('close')">取消</button>
+    <button class="btn primary" :disabled="!selected||busy" @click="giveBack">确认归还</button>
+  </template>
+</Modal>
+</template>
