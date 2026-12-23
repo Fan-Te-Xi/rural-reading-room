@@ -1,0 +1,7 @@
+ALTER TABLE flow_instance ADD COLUMN payload TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE flow_instance ADD COLUMN allow_self BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE install_info (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    demo BOOLEAN NOT NULL,
+    installed_at TIMESTAMP NOT NULL
+);
