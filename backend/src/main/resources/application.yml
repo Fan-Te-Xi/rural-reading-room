@@ -16,7 +16,7 @@ spring:
   application:
     name: reading-room
   datasource:
-    url: ${DB_URL:jdbc:h2:file:./data/reading;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH}
+    url: ${DB_URL:jdbc:h2:file:./data/reading;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE SCHEMA IF NOT EXISTS qinghe_library\;SET SCHEMA qinghe_library}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
   jackson:

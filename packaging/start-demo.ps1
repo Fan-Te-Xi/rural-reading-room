@@ -46,7 +46,7 @@ $env:ROOM_DEMO='true'
 $env:SERVER_PORT="$Port"
 $env:BIND_ADDRESS='127.0.0.1'
 $env:COOKIE_SECURE='false'
-$env:DB_URL='jdbc:h2:file:./data/qinghe;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH'
+$env:DB_URL='jdbc:h2:file:./data/qinghe;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE SCHEMA IF NOT EXISTS qinghe_library\;SET SCHEMA qinghe_library'
 $env:DB_USER='sa'
 $env:DB_PASSWORD=''
 $env:ROOM_ZONE='Asia/Shanghai'

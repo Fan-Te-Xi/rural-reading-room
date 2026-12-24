@@ -1,10 +1,10 @@
 spring:
   datasource:
-    url: ${TEST_DB_URL:jdbc:h2:mem:roomtest;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000}
+    url: ${TEST_DB_URL:jdbc:h2:mem:roomtest;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000;INIT=CREATE SCHEMA IF NOT EXISTS qinghe_library\;SET SCHEMA qinghe_library}
     username: ${TEST_DB_USER:sa}
     password: ${TEST_DB_PASSWORD:}
   flyway:
-    schemas: ${TEST_DB_SCHEMA:public}
+    schemas: ${TEST_DB_SCHEMA:qinghe_library}
 server:
   address: 127.0.0.1
 room:
