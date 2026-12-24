@@ -32,7 +32,8 @@ public class AuthController {
 
     @GetMapping("/health")
     public Map<String,String> health() {
-        db.count("select 1");
+        if (db.count("select count(*) from install_info where id=1")!=1)
+            throw new Problem(HttpStatus.SERVICE_UNAVAILABLE,"书屋正在初始化");
         return Map.of("status","UP");
     }
 

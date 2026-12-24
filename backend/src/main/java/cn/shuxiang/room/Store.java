@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 /** Small JDBC boundary. Queries supply their own fixed column lists, values are always bound. */
 @Component
 public class Store {
+    private static final java.util.regex.Pattern SNAKE_SEGMENT=java.util.regex.Pattern.compile("_([a-z])");
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     final Clock clock;
@@ -46,7 +47,7 @@ public class Store {
     }
 
     private static String camel(String column) {
-        return java.util.regex.Pattern.compile("_([a-z])").matcher(column.toLowerCase(Locale.ROOT))
+        return SNAKE_SEGMENT.matcher(column.toLowerCase(Locale.ROOT))
             .replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT));
     }
 

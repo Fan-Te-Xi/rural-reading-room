@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="青禾书屋 - 一键启动" type="CompoundRunConfigurationType">
+    <toRun name="青禾书屋 - 后端" type="Application" />
+    <toRun name="青禾书屋 - 前端" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

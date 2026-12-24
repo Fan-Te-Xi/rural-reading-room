@@ -28,6 +28,8 @@ class SecurityConfig {
     SecurityFilterChain filterChain(HttpSecurity http, Store db) throws Exception {
         return http
             .authorizeHttpRequests(registry -> registry
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/", "/index.html", "/assets/**",
+                    "/logo.svg", "/countryside.svg").permitAll()
                 .requestMatchers("/api/auth/session", "/api/auth/login", "/api/health", "/error").permitAll()
                 .anyRequest().authenticated())
             .requestCache(cache -> cache.disable())

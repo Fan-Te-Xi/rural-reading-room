@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="青禾书屋 - 后端" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="cn.shuxiang.room.RoomApplication" />
+    <module name="reading-room" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/backend" />
+    <option name="VM_PARAMETERS" value="-Dfile.encoding=UTF-8" />
+    <envs>
+      <env name="ROOM_DEMO" value="true" />
+      <env name="SERVER_PORT" value="18086" />
+      <env name="BIND_ADDRESS" value="127.0.0.1" />
+      <env name="DB_URL" value="jdbc:h2:file:./data/idea-demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH" />
+    </envs>
+    <method v="2"><option name="Make" enabled="true" /></method>
+  </configuration>
+</component>
