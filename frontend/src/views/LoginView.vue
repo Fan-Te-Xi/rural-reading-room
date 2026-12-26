@@ -30,7 +30,7 @@ function login(user?: string) {
   void execute(async () => {
     if (user) {
       username.value = user
-      password.value = 'Read@2026!'
+      password.value = 'qh110'
     }
     await api('/auth/login', 'POST', { username: username.value.trim(), password: password.value })
     await refreshSession()
@@ -91,7 +91,7 @@ function login(user?: string) {
           </button>
         </form>
         <div v-if="session.demo" class="demo">
-          <p>本地演示 · 选择身份快速体验</p>
+          <p>本地演示 · 初始密码 qh110</p>
           <div>
             <button v-for="d in demo" :key="d.user" :disabled="busy" @click="login(d.user)">
               <component :is="d.icon" />{{ d.name }}

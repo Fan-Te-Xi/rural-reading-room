@@ -40,7 +40,7 @@ abstract class ApiSupport {
                                                                 "username",
                                                                 name,
                                                                 "password",
-                                                                "Read@2026!"))))
+                                                                "qh110"))))
                         .andReturn();
         assertThat(response.getResponse().getStatus()).isEqualTo(200);
         return (MockHttpSession) response.getRequest().getSession(false);

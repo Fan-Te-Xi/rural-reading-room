@@ -11,7 +11,7 @@
 1. 用 IDEA 打开仓库根目录，选择 JDK 17，加载根 [pom.xml](pom.xml)。Java 模块名是 `reading-room`。
 2. 首次拉取后，在 [frontend](frontend) 目录执行 `npm ci`。推荐 Node.js 22.12 以上版本，在 IDEA 中启用 JavaScript、Vue 与 npm 支持。
 3. 在右上角选择 **青禾书屋 - 一键启动**。等前端与后端都启动后，访问 [书屋首页](http://127.0.0.1:5417/)。[后端运行检查](http://127.0.0.1:18086/api/health) 应返回 `UP`。需要停止时在运行窗口分别停止两个进程。
-4. 登录页可选择管理员、馆员、志愿者、读者。对应演示账号为 `admin`、`librarian`、`volunteer`、`reader`，本机初始密码均为 `Read@2026!`。这些账号仅用于本机演示。
+4. 登录页可选择管理员、馆员、志愿者、读者。对应演示账号为 `admin`、`librarian`、`volunteer`、`reader`，本机初始密码均为 `qh110`。这些账号仅用于本机演示。
 
 | 位置 | 内容 |
 | --- | --- |

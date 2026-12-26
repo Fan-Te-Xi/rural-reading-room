@@ -50,11 +50,12 @@ public class Bootstrap implements ApplicationRunner {
                 throw new IllegalStateException("演示与正式环境必须使用不同数据库，请调整 DB_URL。");
             return;
         }
-        String password = demo ? "Read@2026!" : initialPassword;
+        String password = demo ? "qh110" : initialPassword;
         if (password.isBlank())
             throw new IllegalStateException(
                     "首次运行请设置 ROOM_ADMIN_PASSWORD（至少 10 个字符），或设置 ROOM_DEMO=true 在本机试用。");
-        AuthController.passwordPolicy(password);
+        // 简短初始密码仅用于上面已限制为本机访问的演示库。正式库仍按统一规则校验。
+        if (!demo) AuthController.passwordPolicy(password);
         db.update("insert into install_info(id,demo,installed_at) values(1,?,?)", demo, db.now());
         role("ADMIN", "系统管理员", String.join(",", Permissions.ALL.keySet()));
         role(
