@@ -17,6 +17,7 @@
     <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
+  <!-- Web、鉴权、参数校验与 JDBC 支撑接口。Flyway 在启动时依次执行数据库迁移。 -->
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -43,6 +44,7 @@
       <artifactId>flyway-database-postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
+    <!-- 本机开发使用 H2 文件数据库，外部部署可以切换至 PostgreSQL。 -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>

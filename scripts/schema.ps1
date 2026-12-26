@@ -1,4 +1,4 @@
-# Compose a single portable schema script from the versioned migration files.
+# 按迁移版本顺序生成一份独立建表脚本。传入 -Check 只验证文件是否同步，不会执行 SQL。
 param([switch]$Check)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot

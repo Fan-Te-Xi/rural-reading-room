@@ -1,4 +1,5 @@
 <component name="ProjectRunConfigurationManager">
+  <!-- 同时启动 Spring Boot 和 Vite。浏览器访问前端端口 5417。 -->
   <configuration default="false" name="青禾书屋 - 一键启动" type="CompoundRunConfigurationType">
     <toRun name="青禾书屋 - 后端" type="Application" />
     <toRun name="青禾书屋 - 前端" type="js.build_tools.npm" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 生成的 @@module@@ 管理页。字段顺序与后端校验规则一致，修改字段时应同步调整接口与数据库列。
 import { ref, onMounted } from 'vue'
 import { api, notify, run, confirmAction } from '../api'
 import type { Field, Page } from '../types'
@@ -18,9 +19,11 @@ const busy = ref(false)
 async function load(page = 1) {
   rows.value = await api<Page<Item>>(path + '?page=' + page)
 }
+// 编辑副本，取消弹窗不会改变列表里已经加载的数据。
 function open(item?: Item) {
   current.value = item ? { ...item, answers: {...item.answers} } : {id: 0, rev: 0, answers: {}}
 }
+// 新建用 POST，修改用 PUT 并携带上次读取的版本号。保存成功后重新读取服务端结果。
 async function save() {
   const row = current.value
   if (!row || busy.value) return
@@ -34,6 +37,7 @@ async function save() {
     })
   } finally { busy.value = false }
 }
+// 删除当前页最后一条时向前翻一页，避免停在空白列表。
 async function remove(row: Item) {
   if (!await confirmAction('删除记录', '确认删除第 ' + row.id + ' 条记录？删除后无法恢复。')) return
   await run(async () => {

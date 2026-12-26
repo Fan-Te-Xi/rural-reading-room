@@ -1,9 +1,12 @@
+# 后端启动配置。IDEA 的 .run/Qinghe-backend.run.xml 会传入本地演示所需的环境变量。
 server:
+  # 默认只监听本机。IDEA 使用 18086，单独执行 Spring Boot 时默认使用 8080。
   address: ${BIND_ADDRESS:127.0.0.1}
   port: ${SERVER_PORT:8080}
   servlet:
     session:
       timeout: 8h
+      # 浏览器保存会话标识。通过 HTTPS 对外服务时设置 COOKIE_SECURE=true。
       cookie:
         name: ROOM_SESSION
         http-only: true
@@ -16,9 +19,12 @@ spring:
   application:
     name: reading-room
   datasource:
+    # H2 在当前工作目录下保存文件。INIT 在每次连接时选择同一个架构，反斜杠用于转义初始化语句间的分号。
+    # 外接 PostgreSQL 时先建立 qinghe_library，再将 DB_URL 指向带 currentSchema=qinghe_library 的 JDBC 地址。
     url: ${DB_URL:jdbc:h2:file:./data/reading;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;INIT=CREATE SCHEMA IF NOT EXISTS qinghe_library\;SET SCHEMA qinghe_library}
     username: ${DB_USER:sa}
     password: ${DB_PASSWORD:}
+  # 请求中出现后端未定义的字段时立即报错，避免前端拼错字段名却误以为保存成功。
   jackson:
     deserialization:
       fail-on-unknown-properties: true
@@ -26,6 +32,8 @@ spring:
     multipart:
       enabled: false
 room:
+  # 借期、到期提醒和签到都按这一时区计算。
   zone: ${ROOM_ZONE:Asia/Shanghai}
+  # 正式库首次运行时通过 ROOM_ADMIN_PASSWORD 设置初始密码，演示库与正式库必须分开。
   demo: ${ROOM_DEMO:false}
   initial-password: ${ROOM_ADMIN_PASSWORD:}

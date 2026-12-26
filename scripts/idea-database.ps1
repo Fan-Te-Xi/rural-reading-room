@@ -1,4 +1,4 @@
-# Add this project's local demo database only. Never replace an existing IDEA data source.
+# 只配置当前项目的 H2 演示库。已有本地数据源时保留原配置，仅打印连接地址。
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $idea = Join-Path $repo '.idea'

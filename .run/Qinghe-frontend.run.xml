@@ -4,6 +4,7 @@
     <command value="run" />
     <scripts><script value="dev:idea" /></scripts>
     <node-interpreter value="project" />
+    <!-- Vite 将 /api 请求转发给同一组运行配置中的 Spring Boot 服务。 -->
     <envs>
       <env name="API_TARGET" value="http://127.0.0.1:18086" />
     </envs>

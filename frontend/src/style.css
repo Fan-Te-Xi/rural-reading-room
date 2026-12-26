@@ -1,3 +1,4 @@
+/* 样式加载顺序为通用控件、整体布局、工作台和各业务模块。 */
 @import './styles/base.css';
 @import './styles/shell.css';
 @import './styles/dashboard.css';

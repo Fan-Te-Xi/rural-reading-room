@@ -4,6 +4,7 @@
     <module name="reading-room" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/backend" />
     <option name="VM_PARAMETERS" value="-Dfile.encoding=UTF-8 -Dh2.bindAddress=127.0.0.1" />
+    <!-- H2 路径相对于 backend。AUTO_SERVER 允许 DataGrip 与应用同时查看同一文件。 -->
     <envs>
       <env name="ROOM_DEMO" value="true" />
       <env name="SERVER_PORT" value="18086" />

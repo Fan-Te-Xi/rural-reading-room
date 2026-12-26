@@ -1,3 +1,4 @@
+# 将已构建的后端和前端打包到新目录。只分发程序，不打包本地数据库和个人配置。
 param([Parameter(Mandatory=$true)][string]$Destination)
 $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot

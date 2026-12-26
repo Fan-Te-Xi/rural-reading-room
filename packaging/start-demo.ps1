@@ -5,6 +5,7 @@ $jar=Join-Path $PSScriptRoot 'reading-room.jar'
 if (!(Test-Path -LiteralPath $jar) -or !(Test-Path -LiteralPath 'web/index.html')) {
     throw 'Extract the entire demo archive first. The JAR and web folders must be next to this file.'
 }
+# 优先查找已安装的 JDK 17 或更高版本，不修改系统默认的 Java 设置。
 $locations=@("$env:JAVA_HOME\bin\java.exe",'D:\Java\jdk17\bin\java.exe')
 foreach($base in @("$env:ProgramFiles\Java","$env:ProgramFiles\Eclipse Adoptium","$env:ProgramFiles\Microsoft","$env:USERPROFILE\.jdks")) {
     if (Test-Path -LiteralPath $base) {
@@ -28,6 +29,7 @@ $url="http://127.0.0.1:$Port/"
 Write-Host "Java: $java"
 Write-Host "Library URL: $url"
 if ($Check) { exit 0 }
+# 如端口已被占用，只复用能识别为本书屋的演示服务，避免启动第二个数据库进程。
 $listener=[System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$Port)
 try { $listener.Start() } catch {
     $found=$false
@@ -42,6 +44,7 @@ try { $listener.Start() } catch {
     }
     throw "Port $Port is in use. Run start-demo.cmd -Port 18090 to choose another free port."
 } finally { $listener.Stop() }
+# 演示数据保存在解压目录的 data 文件夹。与 IDEA 工程的演示库相互独立。
 $env:ROOM_DEMO='true'
 $env:SERVER_PORT="$Port"
 $env:BIND_ADDRESS='127.0.0.1'

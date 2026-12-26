@@ -7,6 +7,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+/** 生成模块 @@module@@，读写 @@table@@。接入项目时请为目标角色分配相应的业务权限。 */
 @RestController
 @RequestMapping("/api/generated/@@module@@")
 @PreAuthorize("hasAuthority('code.generate')")
@@ -21,8 +22,10 @@ public class @@class@@Controller {
         this.fields = FormSchema.validate(db.decodeList(SCHEMA, FormSchema.Field.class));
     }
 
+    /** answers 按字段代码存放输入值，rev 在修改或删除时用于检查是否有其他人先更新。 */
     public record Input(Integer rev, Map<String,String> answers) {}
 
+    /** 将各个数据库列还原成动态表单使用的答案对象，供列表与编辑弹窗共用。 */
     @GetMapping
     public Store.Page list(@RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="10") int size) {
         var result = db.page("select * from @@table@@", "id desc", page, size);
@@ -34,6 +37,7 @@ public class @@class@@Controller {
         return result;
     }
 
+    /** 先按字段顺序校验并转换输入，再从当前会话取得操作者。写入与审计共用事务。 */
     @PostMapping
     @Transactional
     public Map<String,Long> add(@RequestBody Input input, @AuthenticationPrincipal Actor actor) {
@@ -46,6 +50,7 @@ public class @@class@@Controller {
         return Map.of("id", id);
     }
 
+    /** 主键和版本必须同时匹配，更新成功后版本加一。 */
     @PutMapping("/{id}")
     @Transactional
     public void update(@PathVariable long id, @RequestBody Input input, @AuthenticationPrincipal Actor actor) {
@@ -56,6 +61,7 @@ public class @@class@@Controller {
         db.audit(actor, "修改记录", TITLE + " #" + id);
     }
 
+    /** 删除前再次核验版本，避免误删其他人刚刚修订的记录。 */
     @DeleteMapping("/{id}")
     @Transactional
     public void delete(@PathVariable long id, @RequestParam int rev, @AuthenticationPrincipal Actor actor) {
