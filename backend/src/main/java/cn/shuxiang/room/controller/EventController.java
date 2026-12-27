@@ -1,0 +1,132 @@
+package cn.shuxiang.room.controller;
+
+import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.event.EventRequest;
+import cn.shuxiang.room.dto.event.SignupRequest;
+import cn.shuxiang.room.dto.event.SubmitEventRequest;
+import cn.shuxiang.room.repository.Store;
+import cn.shuxiang.room.security.Actor;
+import cn.shuxiang.room.service.EventService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+/** 阅读活动从草稿、提审到报名与签到的接口。reading_event 存放场次，signup 关联活动和读者。 */
+@RestController
+@RequestMapping("/api/events")
+public class EventController {
+    private final EventService service;
+
+    public EventController(EventService service) {
+        this.service = service;
+    }
+
+    private static final String READ = "hasAuthority('event.read')";
+    private static final String EDIT = "hasAuthority('event.edit')";
+    private static final String ATTEND = "hasAuthority('event.attend')";
+
+    /** 按角色限制可见场次，汇总报名与签到情况。读者可以判断自己是否已报名，无需读取他人名单。 */
+    @GetMapping
+    @PreAuthorize(READ)
+    public Store.Page list(
+            @AuthenticationPrincipal Actor actor,
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "all") String state,
+            @RequestParam(defaultValue = "false") boolean mine,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "9") int size) {
+        return service.list(actor, q, state, mine, page, size);
+    }
+
+    /** 新活动从草稿开始，creator_id 取自当前登录账号。审批通过后才开放报名。 */
+    @PostMapping
+    @PreAuthorize(EDIT)
+    public Row create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody EventRequest e) {
+        return service.create(actor, e);
+    }
+
+    /** 核对版本及可编辑状态再更新活动，防止旧页面覆盖已经送审的内容。 */
+    @PutMapping("/{id}")
+    @PreAuthorize(EDIT)
+    public Row update(
+            @PathVariable long id,
+            @AuthenticationPrincipal Actor actor,
+            @Valid @RequestBody EventRequest e) {
+        return service.update(id, actor, e);
+    }
+
+    /** 锁定并核对活动，发起 EVENT 流程。申请与待审状态在同一事务提交，返回审批实例编号。 */
+    @PostMapping("/{id}/submit")
+    @PreAuthorize(EDIT)
+    public Map<String, Long> submit(
+            @PathVariable long id,
+            @AuthenticationPrincipal Actor actor,
+            @Valid @RequestBody SubmitEventRequest s) {
+        return service.submit(id, actor, s);
+    }
+
+    /** 撤销场次前检查已有的签到记录，避免把已经有人参加的活动当成临时取消。 */
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize(EDIT)
+    public void cancel(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
+        service.cancel(id, actor);
+    }
+
+    /** 按活动状态和开始时间判断能否手动结束。结束后保留报名与签到明细。 */
+    @PostMapping("/{id}/finish")
+    @PreAuthorize(EDIT)
+    public void finish(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
+        service.finish(id, actor);
+    }
+
+    /** 按活动编号查询名单，联查借阅证、报名时间和签到时间。需要签到管理权限。 */
+    @GetMapping("/{id}/signups")
+    @PreAuthorize(ATTEND)
+    public List<Row> signups(@PathVariable long id) {
+        return service.signups(id);
+    }
+
+    /** 导出指定场次的签到名单并留痕。导出权限和查看活动权限分开控制。 */
+    @GetMapping("/{id}/export")
+    @PreAuthorize("hasAuthority('event.attend') and hasAuthority('report.export')")
+    public ResponseEntity<byte[]> export(
+            @PathVariable long id, @AuthenticationPrincipal Actor actor) {
+        return service.export(id, actor);
+    }
+
+    /** 锁定场次后依次检查报名时间、借阅证、重复报名和剩余人数，再写入 signup。 */
+    @PostMapping("/{id}/signups")
+    @PreAuthorize("hasAnyAuthority('event.attend','self')")
+    public Map<String, Long> register(
+            @PathVariable long id,
+            @AuthenticationPrincipal Actor actor,
+            @RequestBody SignupRequest input) {
+        return service.register(id, actor, input);
+    }
+
+    /** 馆员可代办，读者只能取消本人报名。仅删除未签到记录，成功后自然释放一个名额。 */
+    @DeleteMapping("/{id}/signups/{memberId}")
+    @PreAuthorize("hasAnyAuthority('event.attend','self')")
+    public void remove(
+            @PathVariable long id,
+            @PathVariable long memberId,
+            @AuthenticationPrincipal Actor actor) {
+        service.remove(id, memberId, actor);
+    }
+
+    /** 从开始前 30 分钟至结束时刻可签到。只更新签到时间为空的行，重复请求不会改写首次时间。 */
+    @PostMapping("/{id}/signups/{memberId}/check-in")
+    @PreAuthorize(ATTEND)
+    public void checkIn(
+            @PathVariable long id,
+            @PathVariable long memberId,
+            @AuthenticationPrincipal Actor actor) {
+        service.checkIn(id, memberId, actor);
+    }
+}

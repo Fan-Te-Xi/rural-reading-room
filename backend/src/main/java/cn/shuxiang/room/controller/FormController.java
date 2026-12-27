@@ -1,0 +1,76 @@
+package cn.shuxiang.room.controller;
+
+import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.form.FormDefinitionRequest;
+import cn.shuxiang.room.dto.form.FormEntryRequest;
+import cn.shuxiang.room.repository.Store;
+import cn.shuxiang.room.security.Actor;
+import cn.shuxiang.room.service.FormService;
+
+import jakarta.validation.Valid;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+/** 管理可配置的在线表单。一份 form_def 可产生多份 form_entry，每份填报独立保留提交时的字段。 */
+@RestController
+@RequestMapping("/api")
+public class FormController {
+    private final FormService service;
+
+    public FormController(FormService service) {
+        this.service = service;
+    }
+
+    private static final String EDIT = "hasAuthority('form.edit')";
+    private static final String READ = "hasAuthority('form.read')";
+
+    /** 按权限获取表单及关联流程。普通填报人只能选择已经发布的表单。 */
+    @GetMapping("/forms")
+    @PreAuthorize(READ)
+    public List<Row> list(@AuthenticationPrincipal Actor actor) {
+        return service.list(actor);
+    }
+
+    /** 新增表单定义，返回表单主键。只有提交答案时才会生成填报记录。 */
+    @PostMapping("/forms")
+    @PreAuthorize(EDIT)
+    public Map<String, Long> create(
+            @AuthenticationPrincipal Actor actor, @RequestBody @Valid FormDefinitionRequest d) {
+        return service.create(actor, d);
+    }
+
+    /** 按 rev 更新定义及发布状态，旧填报仍按照各自的字段快照展示。 */
+    @PutMapping("/forms/{id}")
+    @PreAuthorize(EDIT)
+    public void update(
+            @PathVariable long id,
+            @AuthenticationPrincipal Actor actor,
+            @Valid @RequestBody FormDefinitionRequest d) {
+        service.update(id, actor, d);
+    }
+
+    /** 核对版本后保存答案快照。绑定流程时同步创建审批实例，任一环节失败都不保留半份记录。 */
+    @PostMapping("/forms/{id}/entries")
+    @PreAuthorize(READ)
+    public Map<String, Object> fill(
+            @PathVariable long id,
+            @AuthenticationPrincipal Actor actor,
+            @Valid @RequestBody FormEntryRequest input) {
+        return service.fill(id, actor, input);
+    }
+
+    /** 分页读取历史填报。表单设计人员可查全部记录，普通用户只可查本人提交的数据。 */
+    @GetMapping("/entries")
+    @PreAuthorize(READ)
+    public Store.Page entries(
+            @AuthenticationPrincipal Actor actor,
+            @RequestParam(required = false) Long formId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return service.entries(actor, formId, page, size);
+    }
+}
