@@ -17,7 +17,7 @@ import java.util.List;
 /** 借阅映射层。继承 {@code BaseMapper<Loan>} 后可以直接调用 insert 写入一张借单。联查、加锁和带条件的更新在这里单独定义。 */
 public interface LoanMapper extends BaseMapper<Loan> {
 
-    // 逾期由应还日和今天比较得出，无需每天修改数据库里的状态。
+    /** 联查借阅单、馆藏、书目和读者的 SQL，逾期状态按应还日期计算。 */
     String DETAILS =
             """
             select l.id,l.copy_id,l.member_id,l.borrowed_at,l.due_date,l.renewed,l.returned_at,
@@ -28,7 +28,7 @@ public interface LoanMapper extends BaseMapper<Loan> {
                     join member m on m.id=l.member_id
             """;
 
-    /** 台账与导出共用筛选条件。#{term} 是绑定参数，关键词不会改变 SQL 的结构。 */
+    /** 借阅台账和导出共用的筛选条件，按关键词、读者和借阅状态过滤。 */
     String FILTER =
             """
 where (lower(c.barcode) like #{term} escape '!' or lower(b.title) like #{term} escape '!'

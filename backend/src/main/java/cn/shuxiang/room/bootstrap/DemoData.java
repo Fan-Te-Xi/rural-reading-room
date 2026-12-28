@@ -13,10 +13,16 @@ import java.util.*;
 /** 仅在首次创建演示库时生成虚构书目、读者、借阅与活动。日期以安装日为基准，之后不会每天重置。 */
 @Component
 class DemoData {
+    /** 查询演示馆员的账号资料。 */
     private final AuthMapper users;
+
+    /** 查询演示馆员的角色名称和权限。 */
     private final AppRoleMapper roles;
 
+    /** 写入用于演示的业务数据。 */
     private final SeedStore db;
+
+    /** 为演示活动和表单创建审批申请。 */
     private final FlowEngineService engine;
 
     DemoData(AuthMapper users, AppRoleMapper roles, SeedStore db, FlowEngineService engine) {
@@ -27,6 +33,7 @@ class DemoData {
         this.engine = engine;
     }
 
+    /** 演示书目清单，每行包含书名、作者和分类。 */
     private static final String CATALOG =
             """
             山茶文具店|小川糸|文学

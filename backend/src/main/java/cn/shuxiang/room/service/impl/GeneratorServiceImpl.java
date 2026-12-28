@@ -21,13 +21,28 @@ import java.util.zip.*;
 /** 扩展模块代码生成与打包。由 GeneratorController 传入已校验的参数。 */
 @Service
 public class GeneratorServiceImpl implements GeneratorService {
+    /** 将字段定义转换为 JSON 并记录源码包下载操作。 */
     private final RoomSupport db;
+
+    /** 生成后端控制器的源码模板。 */
     private final String controller;
+
+    /** 生成服务层接口的源码模板。 */
     private final String serviceTemplate;
+
+    /** 生成服务层实现类的源码模板。 */
     private final String serviceImplTemplate;
+
+    /** 生成 MyBatis-Plus 映射接口的源码模板。 */
     private final String mapperTemplate;
+
+    /** 生成数据库实体类的源码模板。 */
     private final String entityTemplate;
+
+    /** 生成 Vue 列表与编辑页面的模板。 */
     private final String page;
+
+    /** 匹配模板中需要替换的占位符，例如 @@table@@。 */
     private static final java.util.regex.Pattern SLOT =
             java.util.regex.Pattern.compile("@@([a-z]+)@@");
 

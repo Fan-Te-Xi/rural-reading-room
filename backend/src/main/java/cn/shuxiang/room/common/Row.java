@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 
 /** 数据库单行结果，键名采用前端使用的驼峰形式。读数值时统一通过 Number 兼容不同数据库的整数类型。 */
 public class Row extends LinkedHashMap<String, Object> {
+    /** 匹配数据库列名中的下划线和后一个小写字母，用于转换成驼峰命名。 */
     private static final java.util.regex.Pattern SEGMENT =
             java.util.regex.Pattern.compile("_([a-z])");
 

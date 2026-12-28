@@ -14,6 +14,7 @@ import java.time.LocalDate;
 /** 读者映射。借阅证号供柜台使用，表间关联使用不可变的读者编号。 */
 public interface MemberMapper extends BaseMapper<Member> {
 
+    /** 查询读者资料、未还册数和逾期册数的 SQL。 */
     String MEMBERS =
             """
         select m.*,(select count(*) from loan l where l.member_id=m.id and l.returned_at is null) as borrowed,

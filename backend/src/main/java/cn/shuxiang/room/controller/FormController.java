@@ -28,13 +28,17 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class FormController {
+    /** 处理表单设计、提交和填报记录查询。 */
     private final FormService service;
 
     public FormController(FormService service) {
         this.service = service;
     }
 
+    /** 设计和修改表单所需的权限。 */
     private static final String EDIT = "hasAuthority('form.edit')";
+
+    /** 查看表单和提交答案所需的权限。 */
     private static final String READ = "hasAuthority('form.read')";
 
     /** 按权限获取表单及关联流程。普通填报人只能选择已经发布的表单。 */

@@ -8,6 +8,7 @@ import java.util.*;
 public final class Permissions {
     private Permissions() {}
 
+    /** 权限代码与页面显示名称的对照表。 */
     public static final Map<String, String> ALL = new LinkedHashMap<>();
 
     static {
@@ -32,6 +33,7 @@ public final class Permissions {
         ALL.put("audit.read", "查阅操作日志");
     }
 
+    /** 授予某项权限时必须同时授予的其他权限。 */
     public static final Map<String, List<String>> REQUIRES =
             Map.of(
                     "book.edit", List.of("book.read"),

@@ -28,12 +28,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class AdminController {
+    /** 处理账号、角色、书屋设置和操作日志的业务。 */
     private final AdminService service;
 
     public AdminController(AdminService service) {
         this.service = service;
     }
 
+    /** 管理系统账号和角色所需的权限。 */
     private static final String MANAGE = "hasAuthority('admin.users')";
 
     /** 读取唯一的书屋设置。前端用它预览应还日，借出时后端会再读一次。 */

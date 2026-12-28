@@ -25,11 +25,19 @@ import java.util.Objects;
 /** 校验字段并保存记录，业务写入和操作日志共用事务。 */
 @Service
 public class @@class@@ServiceImpl implements @@class@@Service {
+    /** 模块标题，用于标明操作日志中的业务名称。 */
     private static final String TITLE = @@title@@;
+
+    /** 生成模块时保存的字段定义，采用 JSON 格式。 */
     private static final String SCHEMA = @@fields@@;
 
+    /** 查询和保存当前模块的业务记录。 */
     private final @@class@@Mapper mapper;
+
+    /** 解析字段配置、获取时间并记录操作日志。 */
     private final RoomSupport db;
+
+    /** 经过校验的字段列表，用于检查用户提交的内容。 */
     private final List<FormFieldDTO> fields;
 
     public @@class@@ServiceImpl(RoomSupport db, @@class@@Mapper mapper) {

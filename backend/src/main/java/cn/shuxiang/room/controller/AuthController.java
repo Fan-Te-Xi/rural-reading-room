@@ -24,6 +24,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class AuthController {
+    /** 处理登录、退出、修改密码和查询登录状态的业务。 */
     private final AuthService service;
 
     public AuthController(AuthService service) {

@@ -29,6 +29,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api")
 public class CatalogController {
+    /** 处理书目、馆藏复本和读者档案的业务。 */
     private final CatalogService service;
 
     public CatalogController(CatalogService service) {

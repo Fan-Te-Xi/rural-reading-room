@@ -18,7 +18,10 @@ import java.util.Objects;
 /** 仅供首次安装填充演示数据和集成测试直接核对数据库，业务接口使用 Mapper。 */
 @Component
 public class SeedStore {
+    /** 执行首次安装所需的数据库查询和写入。 */
     private final JdbcTemplate jdbc;
+
+    /** 获取书屋时间、转换 JSON 数据并记录初始化操作。 */
     private final RoomSupport support;
 
     SeedStore(JdbcTemplate jdbc, RoomSupport support) {

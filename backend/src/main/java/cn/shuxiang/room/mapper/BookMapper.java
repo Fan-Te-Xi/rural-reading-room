@@ -14,6 +14,7 @@ import java.util.List;
 /** 书目映射。一条书目可对应多册实物，列表按书目汇总库存。 */
 public interface BookMapper extends BaseMapper<Book> {
 
+    /** 查询书目及其馆藏总数、在架数和在借数的 SQL。 */
     String BOOKS =
             """
         select b.*,coalesce(inventory.total,0) as total,coalesce(inventory.available,0) as available,

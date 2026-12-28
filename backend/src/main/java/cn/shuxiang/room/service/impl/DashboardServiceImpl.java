@@ -27,14 +27,28 @@ import java.util.*;
 /** 工作台统计与待办汇总。由 DashboardController 传入已校验的参数。 */
 @Service
 public class DashboardServiceImpl implements DashboardService {
+    /** 统计借出、归还、到期和逾期的借阅单。 */
     private final LoanMapper loans;
+
+    /** 统计书屋收录的书目数量。 */
     private final BookMapper books;
+
+    /** 统计馆藏总册数和在架册数。 */
     private final CopyMapper copies;
+
+    /** 统计本月活动和即将举办或正在进行的活动。 */
     private final ReadingEventMapper events;
+
+    /** 统计有效读者和本月新增读者。 */
     private final MemberMapper members;
+
+    /** 统计当前用户可以审批的待办任务。 */
     private final FlowEngineMapper flows;
 
+    /** 按书屋当地时间确定统计日期和时间范围。 */
     private final RoomSupport db;
+
+    /** 查询近期活动、热门图书、借阅趋势和还书提醒。 */
     private final DashboardMapper mapper;
 
     public DashboardServiceImpl(

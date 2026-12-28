@@ -32,14 +32,25 @@ import java.util.*;
 /** 审批模板、流程实例和待办处理。由 FlowController 传入已校验的参数。 */
 @Service
 public class FlowServiceImpl implements FlowService {
+    /** 查询拥有审批权限的角色。 */
     private final AppRoleMapper roleMapper;
 
+    /** 检查已发布的表单是否正在使用待停用的审批模板。 */
     private final FormMapper forms;
+
+    /** 读取提交审批时保存的业务内容。 */
     private final FlowEngineMapper instances;
+
+    /** 检查当前用户是否办理过这份申请。 */
     private final FlowHistoryMapper history;
 
+    /** 转换审批步骤和业务内容并记录操作日志。 */
     private final RoomSupport db;
+
+    /** 管理审批模板并查询申请列表、详情和办理记录。 */
     private final FlowMapper mapper;
+
+    /** 检查审批规则并执行同意、驳回或撤回操作。 */
     private final FlowEngineService engine;
 
     public FlowServiceImpl(

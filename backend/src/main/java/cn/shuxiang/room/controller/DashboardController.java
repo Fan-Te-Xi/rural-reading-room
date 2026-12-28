@@ -17,6 +17,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class DashboardController {
+    /** 查询工作台统计数据、待办数量和逾期提醒。 */
     private final DashboardService service;
 
     public DashboardController(DashboardService service) {

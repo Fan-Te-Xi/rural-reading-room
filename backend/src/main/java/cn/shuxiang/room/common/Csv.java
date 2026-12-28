@@ -7,6 +7,7 @@ import java.util.Objects;
 
 /** 按行构造供表格软件打开的 UTF-8 文件。借阅报表和活动签到表共用同一套转义规则。 */
 public final class Csv {
+    /** 暂存待导出的 CSV 内容，开头的编码标记帮助表格软件识别中文。 */
     private final StringBuilder buffer = new StringBuilder("\uFEFF");
 
     public Csv(String... headers) {

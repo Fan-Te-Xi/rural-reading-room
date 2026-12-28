@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 /** 活动映射。报名、签到人数从 signup 实时统计。 */
 public interface ReadingEventMapper extends BaseMapper<ReadingEvent> {
 
+    /** 查询阅读活动及其报名人数和签到人数的 SQL。 */
     String DETAILS =
             """
         select e.*,(select count(*) from signup s where s.event_id=e.id) as registered,

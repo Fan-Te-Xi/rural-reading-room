@@ -30,10 +30,19 @@ import java.util.*;
 /** 阅读活动发布、报名与签到。由 EventController 传入已校验的参数。 */
 @Service
 public class EventServiceImpl implements EventService {
+    /** 查询活动资料并更新活动状态。 */
     private final ReadingEventMapper readingEventMapper;
+
+    /** 管理活动报名、取消报名和签到记录。 */
     private final SignupMapper signupMapper;
+
+    /** 报名前核对读者的借阅证状态。 */
     private final MemberMapper memberMapper;
+
+    /** 发起阅读活动的发布审批。 */
     private final FlowEngineService engine;
+
+    /** 获取活动办理时间并记录操作日志。 */
     private final RoomSupport db;
 
     public EventServiceImpl(

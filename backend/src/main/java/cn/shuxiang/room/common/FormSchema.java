@@ -12,8 +12,11 @@ import java.util.*;
 public final class FormSchema {
     private FormSchema() {}
 
+    /** 表单允许使用的字段类型，例如文本、日期和下拉框。 */
     private static final Set<String> TYPES =
             Set.of("text", "textarea", "integer", "decimal", "date", "select", "checkbox");
+
+    /** 不能用作表单字段代码的保留名称。 */
     private static final Set<String> RESERVED =
             Set.of(
                     "id",

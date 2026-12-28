@@ -10,9 +10,16 @@ import java.util.LinkedHashMap;
 
 /** 按来源和用户名统计最近五分钟的登录尝试。 */
 public final class LoginAttemptLimiter {
+    /** 最多同时记录多少组来源地址和用户名。 */
     private static final int MAX_KEYS = 4096;
+
+    /** 统计登录尝试次数的时间范围，单位为秒。 */
     private static final int WINDOW_SECONDS = 300;
+
+    /** 同一来源和用户名在统计时间内允许的最多尝试次数。 */
     private static final int MAX_ATTEMPTS = 8;
+
+    /** 按来源地址和用户名保存最近的登录尝试时间。 */
     private final LinkedHashMap<String, ArrayDeque<Instant>> buckets = new LinkedHashMap<>();
 
     /** 记录一次登录尝试，超过次数限制时提示稍后再试。 */

@@ -28,12 +28,14 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class FlowController {
+    /** 处理审批模板、审批申请和待办任务。 */
     private final FlowService service;
 
     public FlowController(FlowService service) {
         this.service = service;
     }
 
+    /** 维护审批流程模板所需的权限。 */
     static final String TEMPLATE_EDIT = "hasAuthority('flow.edit')";
 
     /** 按使用者权限筛出可用于活动、表单或流程管理的模板。 */

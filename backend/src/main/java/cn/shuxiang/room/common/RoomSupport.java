@@ -23,9 +23,16 @@ import java.util.Locale;
 @Component
 public class RoomSupport {
 
+    /** 保存操作人、操作内容和操作时间。 */
     private final AuditMapper auditMapper;
+
+    /** 查询当前书屋的名称和借阅规则。 */
     private final RoomSettingsMapper settingsMapper;
+
+    /** 在 Java 对象和 JSON 文本之间转换数据。 */
     private final ObjectMapper json;
+
+    /** 提供按书屋时区计算的日期和时间。 */
     private final Clock clock;
 
     /** 登录频率校验使用与书屋相同的时钟。 */

@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 
 /** 可安全返回给使用人的业务异常，由 Errors 统一映射到 HTTP 状态码与提示信息。 */
 public class Problem extends RuntimeException {
+    /** 业务异常对应的 HTTP 状态码，例如 404 表示记录不存在。 */
     final HttpStatus status;
 
     public Problem(HttpStatus status, String message) {

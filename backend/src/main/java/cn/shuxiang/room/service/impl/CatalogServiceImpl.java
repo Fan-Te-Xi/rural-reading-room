@@ -30,11 +30,19 @@ import java.util.*;
 /** 书目、复本及读者档案管理。由 CatalogController 传入已校验的参数。 */
 @Service
 public class CatalogServiceImpl implements CatalogService {
+    /** 停用借阅证时让关联账号的旧登录会话失效。 */
     private final AuthMapper users;
 
+    /** 查询和保存图书的书目信息。 */
     private final BookMapper bookMapper;
+
+    /** 管理每册书的馆藏码、入库记录和在架状态。 */
     private final CopyMapper copyMapper;
+
+    /** 查询和维护读者资料及借阅证。 */
     private final MemberMapper memberMapper;
+
+    /** 获取入库和办证时间并记录操作日志。 */
     private final RoomSupport db;
 
     public CatalogServiceImpl(

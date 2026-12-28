@@ -35,16 +35,34 @@ import java.util.*;
 /** 书屋设置、角色授权和账号维护。由 AdminController 传入已校验的参数。 */
 @Service
 public class AdminServiceImpl implements AdminService {
+    /** 维护用户账号并统计可办理审批的账号数量。 */
     private final AuthMapper users;
+
+    /** 查询角色并保存角色名称和权限。 */
     private final AppRoleMapper roles;
+
+    /** 核对账号绑定的借阅证是否有效。 */
     private final MemberMapper members;
+
+    /** 保存书屋名称和借阅规则。 */
     private final RoomSettingsMapper settingsMapper;
+
+    /** 查询启用的审批模板，检查角色是否还在使用。 */
     private final FlowMapper templates;
+
+    /** 查询待处理的审批申请，防止修改权限后无人审批。 */
     private final FlowEngineMapper instances;
 
+    /** 读取书屋设置、解析审批步骤并记录操作日志。 */
     private final RoomSupport db;
+
+    /** 分页查询用户资料和操作日志。 */
     private final AdminMapper mapper;
+
+    /** 将新建或重置的账号密码转换为 BCrypt 摘要。 */
     private final PasswordEncoder encoder;
+
+    /** 禁止直接修改权限的内置角色代码。 */
     private static final Set<String> PROTECTED = Set.of("ADMIN", "READER");
 
     public AdminServiceImpl(

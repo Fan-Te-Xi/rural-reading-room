@@ -27,15 +27,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api")
 public class LoanController {
-    // Spring 会把已经创建好的 LoanService 传给构造方法，页面无需自己创建业务对象。
+    /** 处理借书、还书、续借和借阅记录查询。 */
     private final LoanService service;
 
     public LoanController(LoanService service) {
         this.service = service;
     }
 
-    // 查看台账和实际办理借还分属两个权限，有查看权限不代表能改库存。
+    /** 查看借阅台账所需的权限。 */
     private static final String READ = "hasAuthority('loan.read')";
+
+    /** 办理借书、还书和续借所需的权限。 */
     private static final String EDIT = "hasAuthority('loan.edit')";
 
     /**

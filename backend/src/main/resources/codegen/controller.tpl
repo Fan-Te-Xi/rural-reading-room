@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @PreAuthorize("hasAuthority('code.generate')")
 public class @@class@@Controller {
 
+    /** 调用生成模块的业务服务处理请求。 */
     private final @@class@@Service service;
 
     public @@class@@Controller(@@class@@Service service) {

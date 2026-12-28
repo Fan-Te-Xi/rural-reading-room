@@ -13,6 +13,7 @@ import java.util.List;
 
 /** 审批模板和申请查询的数据库映射。参数按名称绑定，由编译器保留方法参数名。 */
 public interface FlowMapper extends BaseMapper<FlowTemplate> {
+    /** 查询审批申请、发起人和当前审批角色的 SQL。 */
     String SUMMARY =
             """
 select f.id,f.title,f.template_id,f.template_rev,f.flow_name,f.purpose,f.object_id,

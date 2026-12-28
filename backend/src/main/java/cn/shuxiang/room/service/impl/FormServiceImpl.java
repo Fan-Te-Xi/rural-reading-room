@@ -28,11 +28,19 @@ import java.util.*;
 /** 动态表单定义与填报。由 FormController 传入已校验的参数。 */
 @Service
 public class FormServiceImpl implements FormService {
+    /** 保存用户填写的答案和提交时的表单内容。 */
     private final FormEntryMapper entries;
+
+    /** 核对表单关联的审批模板是否可用。 */
     private final FlowMapper templates;
 
+    /** 转换表单数据、获取提交时间并记录操作日志。 */
     private final RoomSupport db;
+
+    /** 管理表单定义并查询填报记录。 */
     private final FormMapper mapper;
+
+    /** 为需要审批的填报记录发起审批。 */
     private final FlowEngineService engine;
 
     public FormServiceImpl(

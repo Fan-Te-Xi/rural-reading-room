@@ -29,14 +29,28 @@ import java.util.Set;
 /** 活动与表单共用的顺序审批引擎。每次发起都复制节点与业务内容，后来修改模板不会改变在办任务。 */
 @Service
 public class FlowEngineServiceImpl implements FlowEngineService {
+    /** 统计当前步骤有资格审批的用户数量。 */
     private final AuthMapper users;
+
+    /** 核对每个审批角色是否拥有审批权限。 */
     private final AppRoleMapper roles;
+
+    /** 读取并锁定本次申请使用的审批模板。 */
     private final FlowMapper templates;
+
+    /** 记录申请发起和每一步审批的处理结果。 */
     private final FlowHistoryMapper historyMapper;
+
+    /** 审批结束时核对活动时间并更新活动状态。 */
     private final ReadingEventMapper events;
+
+    /** 审批结束时更新表单填报记录的状态。 */
     private final FormEntryMapper entries;
 
+    /** 处理审批内容的 JSON 转换、办理时间和操作日志。 */
     private final RoomSupport db;
+
+    /** 保存审批申请并更新当前步骤和审批结果。 */
     private final FlowEngineMapper mapper;
 
     public FlowEngineServiceImpl(

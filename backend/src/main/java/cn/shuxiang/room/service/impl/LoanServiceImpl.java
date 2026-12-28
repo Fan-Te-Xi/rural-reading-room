@@ -27,10 +27,19 @@ import java.util.*;
 /** 借阅业务。{@code @Service} 让 Spring 管理这个类。控制器负责接收请求，这里判断能不能借，具体的读写语句放在 LoanMapper。 */
 @Service
 public class LoanServiceImpl implements LoanService {
+    /** 查询和保存借阅单，办理归还与续借。 */
     private final LoanMapper loanMapper;
+
+    /** 按借阅证号查找并锁定读者档案。 */
     private final MemberMapper memberMapper;
+
+    /** 按馆藏码查找具体的一册书并更新借还状态。 */
     private final CopyMapper copyMapper;
+
+    /** 读取借期、借阅上限、续借次数和逾期限制。 */
     private final RoomSettingsMapper roomSettingsMapper;
+
+    /** 获取书屋当地日期和时间并记录借还操作。 */
     private final RoomSupport db;
 
     public LoanServiceImpl(

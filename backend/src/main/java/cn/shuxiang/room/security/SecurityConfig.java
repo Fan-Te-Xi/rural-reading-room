@@ -29,16 +29,28 @@ import java.io.IOException;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+    /** 将未登录或无权限的错误信息转换为 JSON。 */
     private final ObjectMapper json;
 
     public SecurityConfig(ObjectMapper json) {
         this.json = json;
     }
 
+    /** 在服务器会话中保存和查找登录凭据时使用的键名。 */
     public static final String AUTH = "ROOM_USER";
 
-    /** 会话仅记录账号编号及凭据版本，角色和有效状态每次请求都从数据库重新核对。 */
-    public record Ticket(long id, long version) implements java.io.Serializable {}
+    /**
+     * 登录后保存在服务器会话中的凭据，每次请求都据此重新核对身份。
+     *
+     * @param id 对应 AppUser 的账号编号
+     * @param version 登录时读取的 authVersion，必须与数据库中的值一致
+     */
+    public record Ticket(
+            // 登录用户的账号编号，用来查找对应的账号。
+            long id,
+
+            // 登录时的账号验证版本号，改密后旧版本失效。
+            long version) implements java.io.Serializable {}
 
     /** 登录比对与注册、改密共用同一个 BCrypt 编码器，强度参数为 11。 */
     @Bean

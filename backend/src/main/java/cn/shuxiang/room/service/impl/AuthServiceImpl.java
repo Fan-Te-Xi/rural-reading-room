@@ -34,17 +34,31 @@ import java.util.*;
 /** 登录认证、会话和密码管理。由 AuthController 传入已校验的参数。 */
 @Service
 public class AuthServiceImpl implements AuthService {
+    /** 根据角色代码查询角色名称和最新权限。 */
     private final AppRoleMapper roles;
+
+    /** 检查登录用户绑定的借阅证是否有效。 */
     private final MemberMapper members;
+
+    /** 检查数据库是否已完成初始化。 */
     private final InstallInfoMapper installations;
 
+    /** 读取书屋信息、获取当前时间并记录登录操作。 */
     private final RoomSupport db;
+
+    /** 查询用户账号、核对登录版本并更新密码摘要。 */
     private final AuthMapper mapper;
+
+    /** 核对登录密码并为新密码生成摘要。 */
     private final PasswordEncoder encoder;
+
+    /** 是否启用演示模式，决定登录页是否显示快捷入口。 */
     private final boolean demo;
+
+    /** 账号不存在时用于模拟密码比对的临时摘要。 */
     private final String dummy;
 
-    /** 单实例内存计数器。每个来源和用户名组合保留最近五分钟的尝试，成功后清空。 */
+    /** 按来源地址和用户名限制短时间内的登录尝试次数。 */
     private final LoginAttemptLimiter attempts = new LoginAttemptLimiter();
 
     public AuthServiceImpl(

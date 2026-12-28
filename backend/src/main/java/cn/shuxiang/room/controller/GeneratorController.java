@@ -25,6 +25,7 @@ import java.util.Map;
 @RequestMapping("/api/generator")
 @PreAuthorize("hasAuthority('code.generate')")
 public class GeneratorController {
+    /** 根据字段配置预览源码并生成下载包。 */
     private final GeneratorService service;
 
     public GeneratorController(GeneratorService service) {

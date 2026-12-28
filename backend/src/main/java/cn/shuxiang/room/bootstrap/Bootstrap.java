@@ -18,11 +18,22 @@ import java.util.*;
 /** 数据库迁移完成后执行一次的初始化入口。正式模式创建基础配置，演示模式另加虚构业务数据。 */
 @Component
 public class Bootstrap implements ApplicationRunner {
+    /** 读写首次安装时需要的基础数据。 */
     private final SeedStore db;
+
+    /** 为初始账号生成密码摘要。 */
     private final PasswordEncoder encoder;
+
+    /** 创建演示用的书目、读者、借阅和活动数据。 */
     private final DemoData demoData;
+
+    /** 是否按演示模式初始化书屋。 */
     private final boolean demo;
+
+    /** 正式环境首次创建管理员账号时使用的初始密码。 */
     private final String initialPassword;
+
+    /** 服务监听地址，用于确保演示模式仅在本机开放。 */
     private final String bind;
 
     Bootstrap(

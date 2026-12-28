@@ -31,14 +31,20 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/events")
 public class EventController {
+    /** 处理阅读活动、报名和签到的业务。 */
     private final EventService service;
 
     public EventController(EventService service) {
         this.service = service;
     }
 
+    /** 查看阅读活动所需的权限。 */
     private static final String READ = "hasAuthority('event.read')";
+
+    /** 创建、修改和提交活动审批所需的权限。 */
     private static final String EDIT = "hasAuthority('event.edit')";
+
+    /** 管理报名名单和办理签到所需的权限。 */
     private static final String ATTEND = "hasAuthority('event.attend')";
 
     /** 按角色限制可见场次，汇总报名与签到情况。读者可以判断自己是否已报名，无需读取他人名单。 */
