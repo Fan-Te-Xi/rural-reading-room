@@ -2,7 +2,7 @@
 
 馆员按馆藏码办理借还，读者可以自助续借、报名和填表，管理员负责权限、借期与审批配置。前端使用 Vue 3 和 TypeScript，后端使用 Java 17 和 Spring Boot 3.5，业务接口使用 MyBatis-Plus 3.5.7，按 Controller → Service 接口 → ServiceImpl 实现 → Mapper 分层，数据库结构由 Flyway 管理。
 
-**[第一次看代码，从借书流程开始](docs/项目导览.md)** · [系统设计说明书](docs/系统设计说明书.pdf) · [数据库字典](database/README.md) · [核对数据的 SQL](database/check.sql)
+**[第一次看代码，从借书流程开始](docs/项目导览.md)** · [系统设计说明书](docs/系统设计说明书.pdf) · [核心业务 ER 图](database/qinghe-core-er.svg) · [完整 ER 图](database/qinghe-er.svg) · [数据库字典](database/README.md) · [核对数据的 SQL](database/check.sql)
 
 ![书屋工作台](docs/dashboard.png)
 
@@ -10,7 +10,7 @@
 
 1. 用 IDEA 打开仓库根目录，选择 JDK 17，加载根 [pom.xml](pom.xml)。Java 模块名是 `reading-room`。
 2. 首次拉取后，在 [frontend](frontend) 目录执行 `npm ci`。推荐 Node.js 22.12 以上版本，在 IDEA 中启用 JavaScript、Vue 与 npm 支持。
-3. 在右上角选择 **青禾书屋 - 一键启动**。等前端与后端都启动后，访问 [书屋首页](http://127.0.0.1:5417/)。[后端运行检查](http://127.0.0.1:18086/api/health) 应返回 `UP`。需要停止时在运行窗口分别停止两个进程。
+3. 在右上角选择 **青禾书屋 - 一键启动**。等前端与后端都启动后，访问 [书屋首页](http://127.0.0.1:5417/)。[后端运行检查](http://127.0.0.1:18086/api/health) 的 `data.status` 应为 `UP`。需要停止时在运行窗口分别停止两个进程。
 4. 登录页可选择管理员、馆员、志愿者、读者。对应演示账号为 `admin`、`librarian`、`volunteer`、`reader`，本机初始密码均为 `qh110`。这些账号仅用于本机演示。
 
 | 位置 | 内容 |
@@ -80,3 +80,19 @@ npm.cmd run dev -- --port 5417
 | `COOKIE_SECURE` | 在 HTTPS 部署中设置为 `true` |
 
 将 `frontend/dist` 发布到静态服务器，反向代理同源 `/api` 到后端 JAR。当前方案适合单书屋、单后端实例。上线前还需核对权限、设置独立审批人并演练备份恢复。会话与登录频率限制保存在单实例内存中，多实例部署前需要共享相应状态。
+
+## 接口返回格式
+
+[Result.java](backend/src/main/java/cn/shuxiang/room/dto/Result.java) 统一包装普通 JSON 接口。[Vue 请求工具](frontend/src/api.ts) 在成功时返回 data，失败时抛出带中文提示的错误。CSV 与 ZIP 下载成功时直接返回文件。
+
+健康检查成功时，HTTP 状态码为 200。
+
+```json
+{"code":200,"status":"success","message":"操作成功","data":{"status":"UP"}}
+```
+
+未登录访问借阅列表时，HTTP 状态码为 401。
+
+```json
+{"code":401,"status":"error","message":"请先登录或重新登录","data":null}
+```

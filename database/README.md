@@ -2,6 +2,10 @@
 
 H2 文件库名为 `qinghe`，书屋的表全部位于 `qinghe_library` 架构。下表覆盖 16 张应用表、126 个字段和 20 个外键。Flyway 的 `flyway_schema_history` 另计。
 
+[核心业务 ER 图](qinghe-core-er.svg) 展示 8 个主要实体及部分属性。[完整 ER 图](qinghe-er.svg) 标注所有业务字段和外键，也可编辑 [Mermaid 源文件](qinghe-er.mmd)。
+
+同一本书可以有多册。每册用馆藏码区分，每次借出新增一条借阅记录。`loan.copy_id` 保留历史，唯一的 `open_copy_id` 在还书后置空。读者和活动通过 `signup` 建立多对多联系，联合唯一约束防止同一读者重复报名同一场活动。
+
 在 DataGrip 中从 `qinghe_library → qinghe → qinghe_library → 表` 进入。前一个 qinghe_library 是连接名称，后一个才是架构。双击表查看数据，展开列可对照字段说明。
 
 [前后端导览](../docs/项目导览.md) · [完整建表 SQL](qinghe_library.sql) · [只读核对查询](check.sql) · [逐版迁移](../backend/src/main/resources/db/migration)

@@ -2,6 +2,7 @@ package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.form.FormDefinitionRequest;
 import cn.shuxiang.room.dto.form.FormEntryRequest;
 import cn.shuxiang.room.security.Actor;
@@ -39,46 +40,47 @@ public class FormController {
     /** 按权限获取表单及关联流程。普通填报人只能选择已经发布的表单。 */
     @GetMapping("/forms")
     @PreAuthorize(READ)
-    public List<Row> list(@AuthenticationPrincipal Actor actor) {
-        return service.list(actor);
+    public Result<List<Row>> list(@AuthenticationPrincipal Actor actor) {
+        return Result.success(service.list(actor));
     }
 
     /** 新增表单定义，返回表单主键。只有提交答案时才会生成填报记录。 */
     @PostMapping("/forms")
     @PreAuthorize(EDIT)
-    public Map<String, Long> create(
+    public Result<Map<String, Long>> create(
             @AuthenticationPrincipal Actor actor, @RequestBody @Valid FormDefinitionRequest d) {
-        return service.create(actor, d);
+        return Result.success(service.create(actor, d));
     }
 
     /** 按 rev 更新定义及发布状态，旧填报仍按照各自的字段快照展示。 */
     @PutMapping("/forms/{id}")
     @PreAuthorize(EDIT)
-    public void update(
+    public Result<Void> update(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody FormDefinitionRequest d) {
         service.update(id, actor, d);
+        return Result.success();
     }
 
     /** 核对版本后保存答案快照。绑定流程时同步创建审批实例，任一环节失败都不保留半份记录。 */
     @PostMapping("/forms/{id}/entries")
     @PreAuthorize(READ)
-    public Map<String, Object> fill(
+    public Result<Map<String, Object>> fill(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody FormEntryRequest input) {
-        return service.fill(id, actor, input);
+        return Result.success(service.fill(id, actor, input));
     }
 
     /** 分页读取历史填报。表单设计人员可查全部记录，普通用户只可查本人提交的数据。 */
     @GetMapping("/entries")
     @PreAuthorize(READ)
-    public PageResult entries(
+    public Result<PageResult> entries(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(required = false) Long formId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return service.entries(actor, formId, page, size);
+        return Result.success(service.entries(actor, formId, page, size));
     }
 }

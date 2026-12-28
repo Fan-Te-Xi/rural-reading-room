@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.form.FormFieldDTO;
 import cn.shuxiang.room.dto.generator.GeneratedRecordRequest;
 import cn.shuxiang.room.security.Actor;
@@ -149,14 +150,14 @@ class GeneratorTest extends ApiSupport {
                                     "公益",
                                     "sent",
                                     "true"));
-            var id =
-                    ((Map<?, ?>)
-                                    cl.getMethod("add", input, Actor.class)
-                                            .invoke(component, body, actor))
-                            .get("id");
-            var result =
-                    (PageResult)
-                            cl.getMethod("list", int.class, int.class).invoke(component, 1, 10);
+            var added =
+                    (Result<?>)
+                            cl.getMethod("add", input, Actor.class).invoke(component, body, actor);
+            assertThat(added.code()).isEqualTo(200);
+            var id = ((Map<?, ?>) added.data()).get("id");
+            var list =
+                    (Result<?>) cl.getMethod("list", int.class, int.class).invoke(component, 1, 10);
+            var result = (PageResult) list.data();
             assertThat(result.total()).isOne();
             assertThat(result.items().get(0).get("answers").toString())
                     .contains("donorName=青禾", "bookCount=15", "sent=true");

@@ -2,6 +2,7 @@ package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.event.EventRequest;
 import cn.shuxiang.room.dto.event.SignupRequest;
 import cn.shuxiang.room.dto.event.SubmitEventRequest;
@@ -43,62 +44,65 @@ public class EventController {
     /** 按角色限制可见场次，汇总报名与签到情况。读者可以判断自己是否已报名，无需读取他人名单。 */
     @GetMapping
     @PreAuthorize(READ)
-    public PageResult list(
+    public Result<PageResult> list(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(defaultValue = "false") boolean mine,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "9") int size) {
-        return service.list(actor, q, state, mine, page, size);
+        return Result.success(service.list(actor, q, state, mine, page, size));
     }
 
     /** 新活动从草稿开始，creator_id 取自当前登录账号。审批通过后才开放报名。 */
     @PostMapping
     @PreAuthorize(EDIT)
-    public Row create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody EventRequest e) {
-        return service.create(actor, e);
+    public Result<Row> create(
+            @AuthenticationPrincipal Actor actor, @Valid @RequestBody EventRequest e) {
+        return Result.success(service.create(actor, e));
     }
 
     /** 核对版本及可编辑状态再更新活动，防止旧页面覆盖已经送审的内容。 */
     @PutMapping("/{id}")
     @PreAuthorize(EDIT)
-    public Row update(
+    public Result<Row> update(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody EventRequest e) {
-        return service.update(id, actor, e);
+        return Result.success(service.update(id, actor, e));
     }
 
     /** 锁定并核对活动，发起 EVENT 流程。申请与待审状态在同一事务提交，返回审批实例编号。 */
     @PostMapping("/{id}/submit")
     @PreAuthorize(EDIT)
-    public Map<String, Long> submit(
+    public Result<Map<String, Long>> submit(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody SubmitEventRequest s) {
-        return service.submit(id, actor, s);
+        return Result.success(service.submit(id, actor, s));
     }
 
     /** 撤销场次前检查已有的签到记录，避免把已经有人参加的活动当成临时取消。 */
     @PostMapping("/{id}/cancel")
     @PreAuthorize(EDIT)
-    public void cancel(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
+    public Result<Void> cancel(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
         service.cancel(id, actor);
+        return Result.success();
     }
 
     /** 按活动状态和开始时间判断能否手动结束。结束后保留报名与签到明细。 */
     @PostMapping("/{id}/finish")
     @PreAuthorize(EDIT)
-    public void finish(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
+    public Result<Void> finish(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
         service.finish(id, actor);
+        return Result.success();
     }
 
     /** 按活动编号查询名单，联查借阅证、报名时间和签到时间。需要签到管理权限。 */
     @GetMapping("/{id}/signups")
     @PreAuthorize(ATTEND)
-    public List<Row> signups(@PathVariable long id) {
-        return service.signups(id);
+    public Result<List<Row>> signups(@PathVariable long id) {
+        return Result.success(service.signups(id));
     }
 
     /** 导出指定场次的签到名单并留痕。导出权限和查看活动权限分开控制。 */
@@ -112,21 +116,22 @@ public class EventController {
     /** 报名入口。路径中的 id 是活动编号。读者可以自己报名，工作人员代办时还要在请求体中提交 memberId。成功后返回报名记录的编号。 */
     @PostMapping("/{id}/signups")
     @PreAuthorize("hasAnyAuthority('event.attend','self')")
-    public Map<String, Long> register(
+    public Result<Map<String, Long>> register(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @RequestBody SignupRequest input) {
-        return service.register(id, actor, input);
+        return Result.success(service.register(id, actor, input));
     }
 
     /** 馆员可代办，读者只能取消本人报名。仅删除未签到记录，成功后自然释放一个名额。 */
     @DeleteMapping("/{id}/signups/{memberId}")
     @PreAuthorize("hasAnyAuthority('event.attend','self')")
-    public void remove(
+    public Result<Void> remove(
             @PathVariable long id,
             @PathVariable long memberId,
             @AuthenticationPrincipal Actor actor) {
         service.remove(id, memberId, actor);
+        return Result.success();
     }
 
     /**
@@ -135,10 +140,11 @@ public class EventController {
      */
     @PostMapping("/{id}/signups/{memberId}/check-in")
     @PreAuthorize(ATTEND)
-    public void checkIn(
+    public Result<Void> checkIn(
             @PathVariable long id,
             @PathVariable long memberId,
             @AuthenticationPrincipal Actor actor) {
         service.checkIn(id, memberId, actor);
+        return Result.success();
     }
 }

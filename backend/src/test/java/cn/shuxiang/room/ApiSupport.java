@@ -58,7 +58,13 @@ abstract class ApiSupport {
         var result = mvc.perform(request.with(csrf())).andReturn().getResponse();
         var content = result.getContentAsString(StandardCharsets.UTF_8);
         assertThat(result.getStatus()).as(content).isEqualTo(code);
-        return json.readTree(content);
+        JsonNode envelope = json.readTree(content);
+        assertThat(envelope.path("code").asInt()).as(content).isEqualTo(code);
+        assertThat(envelope.path("status").asText()).isEqualTo(code == 200 ? "success" : "error");
+        assertThat(envelope.path("message").asText()).isNotBlank();
+        assertThat(envelope.has("data")).isTrue();
+        if (code != 200) assertThat(envelope.get("data").isNull()).isTrue();
+        return envelope.get("data");
     }
 
     JsonNode getOk(MockHttpSession s, String path) throws Exception {

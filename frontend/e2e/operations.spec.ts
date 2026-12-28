@@ -95,7 +95,7 @@ test('设计表单，读者填报，管理员审批，读者查收', async ({ pa
 test('活动草稿、审批发布、读者报名、馆员签到与 CSV 导出', async ({ page }) => {
   const name = '青禾共读' + String(Date.now()).slice(-8)
   await enter(page)
-  const info = await (await page.request.get('/api/auth/session')).json()
+  const { data: info } = await (await page.request.get('/api/auth/session')).json()
   const local = (offset: number) =>
     new Date(Date.parse(info.now + 'Z') + offset * 60000).toISOString().slice(0, 16)
   await navigate(page, '阅读活动')

@@ -1,4 +1,5 @@
 package cn.shuxiang.room.generated;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.generator.GeneratedRecordRequest;
 import cn.shuxiang.room.generated.service.@@class@@Service;
@@ -22,22 +23,24 @@ public class @@class@@Controller {
     }
 
     @GetMapping
-    public PageResult list(@RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="10") int size) {
-        return service.list(page,size);
+    public Result<PageResult> list(@RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="10") int size) {
+        return Result.success(service.list(page,size));
     }
 
     @PostMapping
-    public Map<String,Long> add(@RequestBody GeneratedRecordRequest input, @AuthenticationPrincipal Actor actor) {
-        return service.add(input,actor);
+    public Result<Map<String,Long>> add(@RequestBody GeneratedRecordRequest input, @AuthenticationPrincipal Actor actor) {
+        return Result.success(service.add(input,actor));
     }
 
     @PutMapping("/{id}")
-    public void update(@PathVariable long id,@RequestBody GeneratedRecordRequest input,@AuthenticationPrincipal Actor actor) {
+    public Result<Void> update(@PathVariable long id,@RequestBody GeneratedRecordRequest input,@AuthenticationPrincipal Actor actor) {
         service.update(id,input,actor);
+        return Result.success();
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable long id,@RequestParam int rev,@AuthenticationPrincipal Actor actor) {
+    public Result<Void> delete(@PathVariable long id,@RequestParam int rev,@AuthenticationPrincipal Actor actor) {
         service.delete(id,rev,actor);
+        return Result.success();
     }
 }

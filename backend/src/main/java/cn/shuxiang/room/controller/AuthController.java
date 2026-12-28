@@ -1,5 +1,6 @@
 package cn.shuxiang.room.controller;
 
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.auth.LoginRequest;
 import cn.shuxiang.room.dto.auth.PasswordRequest;
 import cn.shuxiang.room.dto.auth.SessionResponse;
@@ -31,34 +32,36 @@ public class AuthController {
 
     /** 供启动脚本和运行检查使用，客户端只需要判断服务是否可用。 */
     @GetMapping("/health")
-    public Map<String, String> health() {
-        return service.health();
+    public Result<Map<String, String>> health() {
+        return Result.success(service.health());
     }
 
     /** 首次打开或刷新页面时读取会话和书屋信息，同时取得下一次写操作需要的令牌。 */
     @GetMapping("/auth/session")
-    public SessionResponse session(@AuthenticationPrincipal Actor actor, CsrfToken csrf) {
-        return service.session(actor, csrf);
+    public Result<SessionResponse> session(@AuthenticationPrincipal Actor actor, CsrfToken csrf) {
+        return Result.success(service.session(actor, csrf));
     }
 
     /** 按来源地址和用户名限制尝试次数。校验通过后替换旧会话，保存账号编号与凭据版本。 */
     @PostMapping("/auth/login")
-    public Actor login(@Valid @RequestBody LoginRequest data, HttpServletRequest request) {
-        return service.login(data, request);
+    public Result<Actor> login(@Valid @RequestBody LoginRequest data, HttpServletRequest request) {
+        return Result.success(service.login(data, request));
     }
 
     /** 使当前会话立即失效，并在操作日志中记下退出动作。 */
     @PostMapping("/auth/logout")
-    public void logout(@AuthenticationPrincipal Actor actor, HttpServletRequest request) {
+    public Result<Void> logout(@AuthenticationPrincipal Actor actor, HttpServletRequest request) {
         service.logout(actor, request);
+        return Result.success();
     }
 
     /** 锁住本人账号核对旧密码，保存新摘要并递增版本，让所有旧登录重新验证身份。 */
     @PostMapping("/auth/password")
-    public void password(
+    public Result<Void> password(
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody PasswordRequest data,
             HttpServletRequest request) {
         service.password(actor, data, request);
+        return Result.success();
     }
 }

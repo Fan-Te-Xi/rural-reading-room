@@ -1,5 +1,7 @@
 package cn.shuxiang.room.exception;
 
+import cn.shuxiang.room.dto.Result;
+
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.*;
 import org.springframework.http.ResponseEntity;
@@ -12,8 +14,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import java.util.Map;
-
 /**
  * {@code @RestControllerAdvice} 统一处理控制器抛出的异常。 {@code @ExceptionHandler} 按异常类型选择处理方法，前端读取响应中的
  * message 给出提示。
@@ -21,8 +21,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class Errors {
     /** 只把状态码和面向用户的说明写入响应，内部异常和 SQL 不发给浏览器。 */
-    public static ResponseEntity<Map<String, String>> error(int code, String message) {
-        return ResponseEntity.status(code).body(Map.of("message", message));
+    public static ResponseEntity<Result<Void>> error(int code, String message) {
+        return ResponseEntity.status(code).body(Result.error(code, message));
     }
 
     /** 沿用业务层指定的状态码，例如权限不足、记录不存在或版本冲突。 */

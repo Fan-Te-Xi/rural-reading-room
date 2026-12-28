@@ -35,7 +35,7 @@ try { $listener.Start() } catch {
     $found=$false
     try {
         $running=Invoke-RestMethod -Uri ($url+'api/auth/session') -TimeoutSec 3
-        $found=($running.demo -eq $true -and $running.roomName -and $running.token)
+        $found=($running.data.demo -eq $true -and $running.data.roomName -and $running.data.token)
     } catch {}
     if ($found) {
         if (!$NoBrowser) { Start-Process -FilePath $url }
@@ -60,7 +60,7 @@ if (!$NoBrowser) {
         for ($i=0; $i -lt 75; $i++) {
             try {
                 $state=Invoke-RestMethod -Uri ($u+'api/health') -TimeoutSec 2
-                if ($state.status -eq 'UP') { Start-Process -FilePath $u; break }
+                if ($state.data.status -eq 'UP') { Start-Process -FilePath $u; break }
             } catch {}
             Start-Sleep -Milliseconds 800
         }

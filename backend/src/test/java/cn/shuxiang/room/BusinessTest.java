@@ -34,6 +34,20 @@ class BusinessTest extends ApiSupport {
         assertThat(json.readTree(json.writeValueAsBytes(account)).has("password")).isFalse();
     }
 
+    /** 检查成功、无返回值和安全过滤器拒绝请求时的统一 JSON 格式。 */
+    @Test
+    void resultEnvelopeCoversHealthLogoutAndCsrf() throws Exception {
+        assertThat(getOk(null, "/health").path("status").asText()).isEqualTo("UP");
+        assertThat(postOk(login("admin"), "/auth/logout", null).isNull()).isTrue();
+        var denied = mvc.perform(post("/api/auth/login")).andReturn().getResponse();
+        var error = json.readTree(denied.getContentAsByteArray());
+        assertThat(denied.getStatus()).isEqualTo(403);
+        assertThat(error.path("code").asInt()).isEqualTo(403);
+        assertThat(error.path("status").asText()).isEqualTo("error");
+        assertThat(error.path("message").asText()).isNotBlank();
+        assertThat(error.path("data").isNull()).isTrue();
+    }
+
     /** 比较匿名、缺少令牌以及角色权限不足的请求，确保服务端拒绝越权操作。 */
     @Test
     void csrfAuthenticationAndAccessBoundaries() throws Exception {

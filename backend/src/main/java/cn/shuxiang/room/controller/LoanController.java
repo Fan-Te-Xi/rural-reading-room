@@ -2,6 +2,7 @@ package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.loan.CheckoutRequest;
 import cn.shuxiang.room.dto.loan.RenewRequest;
 import cn.shuxiang.room.security.Actor;
@@ -50,13 +51,13 @@ public class LoanController {
      */
     @GetMapping("/loans")
     @PreAuthorize(READ)
-    public PageResult loans(
+    public Result<PageResult> loans(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(required = false) Long memberId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return service.loans(q, state, memberId, page, size);
+        return Result.success(service.loans(q, state, memberId, page, size));
     }
 
     /** 沿用列表的筛选条件导出 CSV，另行检查导出权限并记录操作。 */
@@ -73,12 +74,12 @@ public class LoanController {
     /** 读者端从登录身份取得 memberId，不能通过请求参数指定其他读者。 */
     @GetMapping("/self/loans")
     @PreAuthorize("hasAuthority('self')")
-    public PageResult self(
+    public Result<PageResult> self(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return service.self(actor, state, page, size);
+        return Result.success(service.self(actor, state, page, size));
     }
 
     /**
@@ -94,9 +95,9 @@ public class LoanController {
      */
     @PostMapping("/loans")
     @PreAuthorize(EDIT)
-    public Row borrow(
+    public Result<Row> borrow(
             @AuthenticationPrincipal Actor actor, @Valid @RequestBody CheckoutRequest input) {
-        return service.borrow(actor, input);
+        return Result.success(service.borrow(actor, input));
     }
 
     /**
@@ -108,8 +109,8 @@ public class LoanController {
      */
     @PostMapping("/loans/{id}/return")
     @PreAuthorize(EDIT)
-    public Row giveBack(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
-        return service.giveBack(id, actor);
+    public Result<Row> giveBack(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
+        return Result.success(service.giveBack(id, actor));
     }
 
     /**
@@ -122,10 +123,10 @@ public class LoanController {
      */
     @PostMapping("/loans/{id}/renew")
     @PreAuthorize("hasAnyAuthority('loan.edit','self')")
-    public Row renew(
+    public Result<Row> renew(
             @PathVariable long id,
             @AuthenticationPrincipal Actor actor,
             @Valid @RequestBody RenewRequest input) {
-        return service.renew(id, actor, input);
+        return Result.success(service.renew(id, actor, input));
     }
 }

@@ -1,5 +1,6 @@
 package cn.shuxiang.room.controller;
 
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.generator.GenerateRequest;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.GeneratorService;
@@ -30,10 +31,10 @@ public class GeneratorController {
         this.service = service;
     }
 
-    /** 校验模块名后逐列构造 DDL、参数顺序和读写映射，按相对路径返回四份文件的内容。 */
+    /** 校验模块名后逐列构造 DDL、参数顺序和读写映射，按相对路径返回生成的文件内容。 */
     @PostMapping("/preview")
-    public Map<String, String> preview(@Valid @RequestBody GenerateRequest spec) {
-        return service.preview(spec);
+    public Result<Map<String, String>> preview(@Valid @RequestBody GenerateRequest spec) {
+        return Result.success(service.preview(spec));
     }
 
     /** 复用预览逻辑，以 UTF-8 文件名打包并记录下载动作。生成文件保存在响应中，不写入项目目录。 */

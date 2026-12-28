@@ -1,7 +1,10 @@
 package cn.shuxiang.room.security;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.mapper.AuthMapper;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -27,6 +30,12 @@ import java.io.IOException;
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
+    private final ObjectMapper json;
+
+    public SecurityConfig(ObjectMapper json) {
+        this.json = json;
+    }
+
     public static final String AUTH = "ROOM_USER";
 
     /** 会话仅记录账号编号及凭据版本，角色和有效状态每次请求都从数据库重新核对。 */
@@ -108,10 +117,10 @@ public class SecurityConfig {
     }
 
     /** 把过滤器中的认证或授权失败转换为前端能够直接显示的 JSON 提示。 */
-    private static void writeError(HttpServletResponse res, int status, String message)
+    private void writeError(HttpServletResponse res, int status, String message)
             throws IOException {
         res.setStatus(status);
         res.setContentType("application/json;charset=UTF-8");
-        res.getWriter().write("{\"message\":\"" + message + "\"}");
+        json.writeValue(res.getWriter(), Result.error(status, message));
     }
 }

@@ -1,5 +1,6 @@
 package cn.shuxiang.room.controller;
 
+import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.DashboardService;
 
@@ -24,15 +25,15 @@ public class DashboardController {
 
     /** 统计当前用户可办理的待审批事项和可见的逾期记录。读者只看到本人的逾期数。 */
     @GetMapping("/inbox")
-    public Map<String, Long> inbox(@AuthenticationPrincipal Actor actor) {
-        return service.inbox(actor);
+    public Result<Map<String, Long>> inbox(@AuthenticationPrincipal Actor actor) {
+        return Result.success(service.inbox(actor));
     }
 
     /** 汇总馆藏、借阅、读者、活动与热门书目。days 只接受 7、14、30，借阅提醒另行检查权限。 */
     @GetMapping("/dashboard")
     @PreAuthorize("hasAuthority('board')")
-    public Map<String, Object> dashboard(
+    public Result<Map<String, Object>> dashboard(
             @AuthenticationPrincipal Actor actor, @RequestParam(defaultValue = "7") int days) {
-        return service.dashboard(actor, days);
+        return Result.success(service.dashboard(actor, days));
     }
 }

@@ -1,0 +1,182 @@
+erDiagram
+    direction LR
+    app_role["角色 · app_role"] {
+        VARCHAR code PK "角色代码"
+        VARCHAR label UK "角色名称"
+        VARCHAR permissions "权限代码列表，逗号分隔"
+        BOOLEAN built_in "是否为内置角色"
+        INTEGER rev "并发修改版本号"
+    }
+    app_user["系统账号 · app_user"] {
+        BIGINT id PK "账号编号"
+        VARCHAR username UK "登录名，唯一"
+        VARCHAR display_name "显示姓名"
+        VARCHAR password_hash "BCrypt 密码摘要"
+        VARCHAR role_code FK "所属角色代码"
+        BIGINT member_id FK, UK "绑定的读者编号，可为空且不可重复绑定"
+        BOOLEAN active "账号是否启用"
+        INTEGER auth_version "凭据版本号，变更后旧会话失效"
+        TIMESTAMP created_at "开户时间"
+    }
+    audit_log["操作日志 · audit_log"] {
+        BIGINT id PK "日志编号"
+        BIGINT actor_id FK "操作账号编号"
+        VARCHAR actor_name "操作人姓名快照"
+        VARCHAR operation "业务动作"
+        VARCHAR target "操作对象摘要"
+        TIMESTAMP created_at "记录时间"
+    }
+    book["图书书目 · book"] {
+        BIGINT id PK "书目编号"
+        VARCHAR isbn UK "国际标准书号，可为空"
+        VARCHAR title "书名"
+        VARCHAR author "作者或编者"
+        VARCHAR publisher "出版社"
+        VARCHAR category "图书类别"
+        VARCHAR shelf "默认书架位置"
+        TIMESTAMP created_at "建档时间"
+        INTEGER rev "并发修改版本号"
+    }
+    copy["馆藏复本 · copy"] {
+        BIGINT id PK "复本编号"
+        BIGINT book_id FK "所属书目编号"
+        VARCHAR barcode UK "馆藏码，唯一"
+        VARCHAR state "状态，AVAILABLE 在架、ON_LOAN 在借、REPAIR 维修、RETIRED 注销"
+        TIMESTAMP created_at "入库时间"
+    }
+    flow_history["审批历史 · flow_history"] {
+        BIGINT id PK "历史记录编号"
+        BIGINT instance_id FK "所属流程实例编号"
+        INTEGER step_no "办理节点序号"
+        VARCHAR node_name "办理节点名称"
+        VARCHAR action "审批动作"
+        BIGINT actor_id FK "办理账号编号"
+        VARCHAR comment_text "处理意见"
+        TIMESTAMP created_at "操作时间"
+    }
+    flow_instance["审批实例 · flow_instance"] {
+        BIGINT id PK "实例编号"
+        BIGINT template_id FK "流程模板编号"
+        INTEGER template_rev "发起时的模板版本"
+        VARCHAR flow_name "流程名称快照"
+        VARCHAR title "待办标题"
+        VARCHAR purpose "业务类型，EVENT 活动或 FORM 表单"
+        BIGINT object_id "关联活动或填报记录的编号"
+        VARCHAR nodes "审批节点快照 JSON"
+        INTEGER step_no "当前节点序号"
+        VARCHAR assigned_role FK "当前受理角色代码"
+        VARCHAR state "审批中、已通过、已驳回或已撤回"
+        BIGINT initiator_id FK "发起账号编号"
+        TIMESTAMP created_at "发起时间"
+        TIMESTAMP finished_at "办结时间"
+        VARCHAR payload "业务内容快照 JSON"
+        BOOLEAN allow_self "当前节点是否允许发起人自审"
+    }
+    flow_template["审批模板 · flow_template"] {
+        BIGINT id PK "模板编号"
+        VARCHAR name UK "模板名称"
+        VARCHAR purpose "用途，EVENT 活动或 FORM 表单"
+        VARCHAR nodes "顺序审批节点配置 JSON"
+        BOOLEAN enabled "模板是否启用"
+        INTEGER rev "模板版本号"
+    }
+    form_def["表单定义 · form_def"] {
+        BIGINT id PK "表单编号"
+        VARCHAR name UK "表单名称"
+        VARCHAR description "表单说明"
+        VARCHAR fields_json "字段及校验规则 JSON"
+        BIGINT flow_id FK "关联流程模板编号，可为空"
+        BOOLEAN published "是否已发布"
+        INTEGER rev "表单版本号"
+        TIMESTAMP updated_at "最近更新时间"
+    }
+    form_entry["填报记录 · form_entry"] {
+        BIGINT id PK "填报编号"
+        BIGINT form_id FK "表单编号"
+        VARCHAR form_name "提交时的表单名称"
+        INTEGER form_rev "提交时的表单版本"
+        VARCHAR fields_json "提交时的字段快照 JSON"
+        VARCHAR answers_json "填报答案 JSON"
+        VARCHAR state "已提交、审批中、已通过、已驳回或已撤回"
+        BIGINT creator_id FK "填报账号编号"
+        TIMESTAMP created_at "提交时间"
+    }
+    install_info["安装信息 · install_info"] {
+        INTEGER id PK "单例编号，固定为 1"
+        BOOLEAN demo "是否使用演示模式，防止混用环境"
+        TIMESTAMP installed_at "首次初始化时间"
+    }
+    loan["借阅记录 · loan"] {
+        BIGINT id PK "借阅单编号"
+        BIGINT copy_id FK "馆藏复本编号"
+        BIGINT member_id FK "借书人编号"
+        TIMESTAMP borrowed_at "借出时间"
+        DATE due_date "当前应还日期"
+        INTEGER renewed "已续借次数"
+        TIMESTAMP returned_at "归还时间，未归还时为空"
+        BIGINT issued_by FK "借出经办账号编号"
+        BIGINT received_by FK "归还经办账号编号"
+        BIGINT open_copy_id FK, UK "在借复本唯一键，归还后置空"
+    }
+    member["读者 · member"] {
+        BIGINT id PK "读者编号"
+        VARCHAR card_no UK "借阅证号，唯一"
+        VARCHAR name "读者姓名"
+        VARCHAR phone "联系电话"
+        VARCHAR village "村组或住址"
+        BOOLEAN active "借阅证是否有效"
+        DATE joined_on "办证日期"
+        INTEGER rev "并发修改版本号"
+    }
+    reading_event["阅读活动 · reading_event"] {
+        BIGINT id PK "活动编号"
+        VARCHAR title "活动标题"
+        VARCHAR kind "活动类别"
+        VARCHAR location "活动地点"
+        VARCHAR host "主持人或负责人"
+        TIMESTAMP starts_at "开始时间"
+        TIMESTAMP ends_at "结束时间"
+        INTEGER capacity "人数上限"
+        VARCHAR description "活动说明"
+        VARCHAR state "草稿、待审、已发布、已驳回、已取消或已结束"
+        BIGINT creator_id FK "创建账号编号"
+        INTEGER rev "并发修改版本号"
+    }
+    room_settings["书屋设置 · room_settings"] {
+        INTEGER id PK "单例编号，固定为 1"
+        VARCHAR room_name "书屋名称"
+        INTEGER loan_days "每次借阅天数"
+        INTEGER loan_limit "每人同时在借册数上限"
+        INTEGER renew_limit "每笔借阅可续借次数"
+        BOOLEAN block_overdue "存在逾期时是否禁止新借"
+        INTEGER rev "并发修改版本号"
+    }
+    signup["活动报名 · signup"] {
+        BIGINT id PK "报名编号"
+        BIGINT event_id FK "参加的活动编号"
+        BIGINT member_id FK "报名读者编号，同一场次不可重复"
+        TIMESTAMP registered_at "报名时间"
+        TIMESTAMP checked_at "签到时间，未签到时为空"
+    }
+    app_role ||..o{ app_user : "授予 / role_code"
+    member |o..o| app_user : "绑定读者 / member_id"
+    app_user |o..o{ audit_log : "操作 / actor_id"
+    book ||..o{ copy : "包含 / book_id"
+    app_user ||..o{ flow_history : "办理 / actor_id"
+    flow_instance ||..o{ flow_history : "记录 / instance_id"
+    app_role |o..o{ flow_instance : "指派 / assigned_role"
+    app_user ||..o{ flow_instance : "发起 / initiator_id"
+    flow_template ||..o{ flow_instance : "使用模板 / template_id"
+    flow_template |o..o{ form_def : "可选审批 / flow_id"
+    app_user ||..o{ form_entry : "填报 / creator_id"
+    form_def ||..o{ form_entry : "提交 / form_id"
+    app_user ||..o{ loan : "借出 / issued_by"
+    app_user |o..o{ loan : "归还 / received_by"
+    copy ||..o{ loan : "借阅历史 / copy_id"
+    copy |o..o| loan : "当前占用 / open_copy_id"
+    member ||..o{ loan : "借阅 / member_id"
+    app_user ||..o{ reading_event : "创建 / creator_id"
+    member ||..o{ signup : "参加 / member_id"
+    reading_event ||..o{ signup : "报名 / event_id"
+    %% signup 的 event_id 和 member_id 共同唯一。
+    %% flow_instance 通过 purpose 与 object_id 关联 reading_event 或 form_entry，由服务层校验。

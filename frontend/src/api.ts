@@ -76,12 +76,17 @@ async function request(path: string, method: string, body?: unknown) {
   return res
 }
 
-/** 处理普通接口。既支持返回 JSON 的查询，也支持成功后没有响应正文的操作。 */
+/** 与后端 Result 对应，业务页面只需要读取成功时的 data。 */
+type Result<T> =
+  | { code: 200; status: 'success'; message: string; data: T }
+  | { code: number; status: 'error'; message: string; data: null }
+
 export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await request(path, method, body)
-  // 借书成功会返回借单 JSON，签到成功可能只返回状态码。先读文本，避免把空正文当 JSON 解析。
-  const data = await res.text()
-  return (data ? JSON.parse(data) : undefined) as T
+  const result: Result<T> = await res.json()
+  if (result.status !== 'success' || result.code !== 200)
+    throw new Error(result.message || '操作失败，请重试')
+  return result.data
 }
 
 /** 按二进制文件下载 CSV 或 ZIP，下载后释放临时地址占用的内存。 */
