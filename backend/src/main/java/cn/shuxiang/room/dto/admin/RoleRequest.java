@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.util.Set;
 
 /**
- * code 是稳定的角色代码，label 用于展示，permissions 存放权限代码，rev 用于防止相互覆盖。
+ * 创建或修改角色时提交的名称和权限。
  *
  * @param code 角色的固定代码，例如 LIBRARIAN
  * @param label 页面显示的名称，例如馆员
@@ -17,7 +17,14 @@ import java.util.Set;
  * @param rev 打开编辑页时读到的版本号
  */
 public record RoleRequest(
+        // 角色代码，例如 ADMIN。
         @NotNull @Pattern(regexp = "[A-Z][A-Z0-9_]{1,31}") String code,
+
+        // 角色名称，例如管理员。
         @NotBlank @Size(max = 40) String label,
+
+        // 角色拥有的权限代码集合。
         @NotEmpty Set<@NotBlank String> permissions,
+
+        // 角色版本号。
         Integer rev) {}

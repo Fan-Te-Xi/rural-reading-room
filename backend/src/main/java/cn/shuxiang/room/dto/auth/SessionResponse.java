@@ -3,7 +3,7 @@ package cn.shuxiang.room.dto.auth;
 import cn.shuxiang.room.security.Actor;
 
 /**
- * 向前端返回当前登录状态、书屋设置和按书屋时区计算的时间。
+ * 返回当前登录身份、书屋信息和当地时间。
  *
  * @param user 当前账号及权限，尚未登录时为空
  * @param token 写请求要带回的 CSRF 令牌
@@ -13,4 +13,20 @@ import cn.shuxiang.room.security.Actor;
  * @param now 书屋当前时间，用于判断活动能否签到
  */
 public record SessionResponse(
-        Actor user, String token, String roomName, boolean demo, String today, String now) {}
+        // 当前登录的用户及权限，未登录时为空。
+        Actor user,
+
+        // 提交写入请求时需要携带的 CSRF 令牌。
+        String token,
+
+        // 书屋名称。
+        String roomName,
+
+        // 是否启用演示模式。
+        boolean demo,
+
+        // 书屋所在地的当前日期。
+        String today,
+
+        // 书屋所在地的当前时间。
+        String now) {}

@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 /**
- * startsAt、endsAt 是书屋当地时间，capacity 为可报名人数，rev 表示编辑时加载的版本。
+ * 新建或编辑阅读活动时提交的场次信息。
  *
  * @param title 活动标题，例如亲子绘本共读时光
  * @param kind 活动类别，用于区分读书会等不同形式
@@ -22,12 +22,29 @@ import java.time.LocalDateTime;
  * @param rev 编辑时提交原版本，防止覆盖已经送审的活动
  */
 public record EventRequest(
+        // 活动名称。
         @NotBlank @Size(max = 100) String title,
+
+        // 活动类型。
         @NotBlank @Size(max = 30) String kind,
+
+        // 活动举办地点。
         @NotBlank @Size(max = 80) String location,
+
+        // 活动主持人或负责人。
         @NotBlank @Size(max = 40) String host,
+
+        // 活动开始时间。
         @NotNull LocalDateTime startsAt,
+
+        // 活动结束时间。
         @NotNull LocalDateTime endsAt,
+
+        // 活动报名人数上限。
         @Min(1) @Max(10000) int capacity,
+
+        // 活动内容介绍。
         @Size(max = 3000) String description,
+
+        // 活动版本号。
         Integer rev) {}

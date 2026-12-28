@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.util.Locale;
 
 /**
- * 新增时 quantity 决定首批入库数量。ISBN 属于书目，barcode 属于实物，编辑书目不会直接改库存。
+ * 图书入库或修改书目时提交的资料。
  *
  * @param title 书名，例如《边城》
  * @param author 作者姓名
@@ -22,13 +22,28 @@ import java.util.Locale;
  * @param rev 编辑时带回原版本，防止两位馆员同时修改同一书目
  */
 public record BookRequest(
+        // 书名。
         @NotBlank @Size(max = 120) String title,
+
+        // 作者姓名。
         @NotBlank @Size(max = 80) String author,
+
+        // 国际标准书号，没有书号时可留空。
         @Size(max = 25) String isbn,
+
+        // 出版社名称。
         @Size(max = 100) String publisher,
+
+        // 图书分类。
         @NotBlank @Size(max = 30) String category,
+
+        // 图书所在的书架位置。
         @NotBlank @Size(max = 50) String shelf,
+
+        // 新建书目时首次入库的册数。
         @Min(1) @Max(100) Integer quantity,
+
+        // 书目版本号。
         Integer rev) {
     /** 统一处理书号格式，允许没有 ISBN 的捐赠书登记入库。 */
     public String normalizedIsbn() {

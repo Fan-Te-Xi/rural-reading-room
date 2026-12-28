@@ -10,7 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 
 /**
- * purpose 区分 EVENT 与 FORM，nodes 的顺序就是办理顺序，rev 用于防止覆盖别人的修改。
+ * 创建或修改审批模板时提交的设置。
  *
  * @param name 流程模板名称
  * @param purpose EVENT 用于阅读活动，FORM 用于在线表单
@@ -19,8 +19,17 @@ import java.util.List;
  * @param rev 编辑页面读取的模板版本
  */
 public record FlowTemplateRequest(
+        // 审批模板名称。
         @NotBlank @Size(max = 60) String name,
+
+        // 审批用途，EVENT 表示活动发布，FORM 表示表单填报。
         @NotNull @Pattern(regexp = "EVENT|FORM") String purpose,
+
+        // 按办理顺序排列的审批步骤。
         @NotEmpty @Size(max = 10) List<@NotNull @Valid FlowNodeDTO> nodes,
+
+        // 审批模板是否启用。
         boolean enabled,
+
+        // 审批模板版本号。
         Integer rev) {}

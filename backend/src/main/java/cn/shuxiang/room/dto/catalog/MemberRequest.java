@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * cardNo 是印在借阅证上的业务编号，和数据库内部主键 id 分开使用。
+ * 新办借阅证或修改读者资料时提交的信息。
  *
  * @param cardNo 印在借阅证上的唯一证号，例如 QH0002
  * @param name 读者姓名，允许重名，核对时以证号为准
@@ -16,9 +16,20 @@ import jakarta.validation.constraints.Size;
  * @param rev 编辑时提交页面打开时的版本号
  */
 public record MemberRequest(
+        // 借阅证号。
         @NotBlank @Pattern(regexp = "[a-zA-Z0-9_-]{2,32}") String cardNo,
+
+        // 读者姓名。
         @NotBlank @Size(max = 40) String name,
+
+        // 读者联系电话。
         @Pattern(regexp = "[0-9+ ()-]{0,24}") String phone,
+
+        // 读者所在村组或住址。
         @Size(max = 60) String village,
+
+        // 借阅证是否有效。
         @NotNull Boolean active,
+
+        // 读者资料的版本号。
         Integer rev) {}

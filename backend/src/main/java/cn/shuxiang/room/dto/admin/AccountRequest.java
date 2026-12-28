@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * 创建与修改账号共用的请求体。只有读者账号必须绑定有效的 memberId，其他角色留空。 WRITE_ONLY 表示 JSON 可以传入密码，但把对象转回 JSON 时会跳过密码字段。
+ * 创建或修改系统账号时提交的资料，密码只允许传入。
  *
  * @param username 用于登录的用户名，编辑时必须与原账号一致
  * @param displayName 在工作台和日志中显示的姓名
@@ -19,10 +19,23 @@ import jakarta.validation.constraints.Size;
  * @param rev 编辑时带回账号版本，防止两位管理员互相覆盖
  */
 public record AccountRequest(
+        // 用户名，用于登录。
         @NotNull @Pattern(regexp = "[a-zA-Z0-9_.-]{3,40}") String username,
+
+        // 用户的显示名称。
         @NotBlank @Size(max = 40) String displayName,
+
+        // 用户所属角色的代码。
         @NotBlank @Size(max = 32) String roleCode,
+
+        // 绑定的读者编号，仅读者账号填写。
         Long memberId,
+
+        // 账号是否启用。
         boolean active,
+
+        // 账号密码，编辑时留空表示不修改。
         @Size(max = 72) @JsonProperty(access = JsonProperty.Access.WRITE_ONLY) String password,
+
+        // 账号版本号，用于防止覆盖他人的修改。
         Integer rev) {}
