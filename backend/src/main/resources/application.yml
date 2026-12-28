@@ -37,3 +37,11 @@ room:
   # 正式库首次运行时通过 ROOM_ADMIN_PASSWORD 设置初始密码，演示库与正式库必须分开。
   demo: ${ROOM_DEMO:false}
   initial-password: ${ROOM_ADMIN_PASSWORD:}
+
+mybatis-plus:
+  configuration:
+    # member_id 对应实体属性 memberId。联查保留空列，例如尚未归还的 returnedAt。
+    map-underscore-to-camel-case: true
+    call-setters-on-nulls: true
+    # 每条查询都重新读取数据库，避免同一事务中的加锁查询命中旧结果。
+    local-cache-scope: statement

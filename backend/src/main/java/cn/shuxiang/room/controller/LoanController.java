@@ -3,9 +3,9 @@ package cn.shuxiang.room.controller;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.loan.CheckoutRequest;
 import cn.shuxiang.room.dto.loan.RenewRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.LoanService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -20,7 +20,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 借阅接口。{@code @RestController} 让 Spring 接收浏览器请求并把返回的借单转成 JSON。类上的 {@code @RequestMapping} 指定公共前缀 /api，方法上的路径接在它后面。
+ * 借阅接口。{@code @RestController} 让 Spring 接收浏览器请求并把返回的借单转成 JSON。类上的 {@code @RequestMapping} 指定公共前缀
+ * /api，方法上的路径接在它后面。
  */
 @RestController
 @RequestMapping("/api")
@@ -49,7 +50,7 @@ public class LoanController {
      */
     @GetMapping("/loans")
     @PreAuthorize(READ)
-    public Store.Page loans(
+    public PageResult loans(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(required = false) Long memberId,
@@ -72,7 +73,7 @@ public class LoanController {
     /** 读者端从登录身份取得 memberId，不能通过请求参数指定其他读者。 */
     @GetMapping("/self/loans")
     @PreAuthorize("hasAuthority('self')")
-    public Store.Page self(
+    public PageResult self(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(defaultValue = "1") int page,

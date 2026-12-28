@@ -17,7 +17,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.io.IOException;
 import java.util.Map;
 
-/** 根据字段配置生成 Spring 接口、Vue 页面和建表脚本。类上的 {@code @PreAuthorize} 同时限制预览和下载。下载 ZIP 不会自动建表，也不会改动正在运行的项目。 */
+/**
+ * 根据字段配置生成 Spring 接口、Vue 页面和建表脚本。类上的 {@code @PreAuthorize} 同时限制预览和下载。下载 ZIP 不会自动建表，也不会改动正在运行的项目。
+ */
 @RestController
 @RequestMapping("/api/generator")
 @PreAuthorize("hasAuthority('code.generate')")

@@ -3,9 +3,9 @@ package cn.shuxiang.room.controller;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.form.FormDefinitionRequest;
 import cn.shuxiang.room.dto.form.FormEntryRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FormService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -74,7 +74,7 @@ public class FormController {
     /** 分页读取历史填报。表单设计人员可查全部记录，普通用户只可查本人提交的数据。 */
     @GetMapping("/entries")
     @PreAuthorize(READ)
-    public Store.Page entries(
+    public PageResult entries(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(required = false) Long formId,
             @RequestParam(defaultValue = "1") int page,

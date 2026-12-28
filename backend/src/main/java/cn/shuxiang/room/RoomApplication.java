@@ -22,9 +22,7 @@ public class RoomApplication {
         SpringApplication.run(RoomApplication.class, args);
     }
 
-    /**
-     * {@code @Bean} 把返回的时钟交给 Spring 统一管理。{@code @Value} 从配置中读取书屋时区，确保借阅到期日、签到时间和工作台统计使用同一天。
-     */
+    /** {@code @Bean} 把返回的时钟交给 Spring 统一管理。{@code @Value} 从配置中读取书屋时区，确保借阅到期日、签到时间和工作台统计使用同一天。 */
     @Bean
     Clock roomClock(@Value("${room.zone}") String zone) {
         return Clock.system(ZoneId.of(zone));

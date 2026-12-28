@@ -15,8 +15,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.Map;
 
 /**
- * {@code @RestControllerAdvice} 统一处理控制器抛出的异常。
- * {@code @ExceptionHandler} 按异常类型选择处理方法，前端读取响应中的 message 给出提示。
+ * {@code @RestControllerAdvice} 统一处理控制器抛出的异常。 {@code @ExceptionHandler} 按异常类型选择处理方法，前端读取响应中的
+ * message 给出提示。
  */
 @RestControllerAdvice
 public class Errors {

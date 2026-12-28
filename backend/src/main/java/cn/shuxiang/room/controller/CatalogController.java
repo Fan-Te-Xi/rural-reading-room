@@ -5,9 +5,9 @@ import cn.shuxiang.room.dto.catalog.AddCopiesRequest;
 import cn.shuxiang.room.dto.catalog.BookRequest;
 import cn.shuxiang.room.dto.catalog.CopyStateRequest;
 import cn.shuxiang.room.dto.catalog.MemberRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.CatalogService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -37,7 +37,7 @@ public class CatalogController {
     /** GET /api/books 返回书目列表。{@code @RequestParam} 读取网址里的筛选条件，例如 available=true 只看至少有一册可借的书目。 */
     @GetMapping("/books")
     @PreAuthorize("hasAuthority('book.read')")
-    public Store.Page books(
+    public PageResult books(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "") String category,
             @RequestParam(defaultValue = "false") boolean available,
@@ -101,7 +101,7 @@ public class CatalogController {
     /** 分页查找读者并统计未还和逾期册数，供档案列表和借书弹窗判断可借资格。 */
     @GetMapping("/members")
     @PreAuthorize("hasAuthority('member.read')")
-    public Store.Page members(
+    public PageResult members(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "all") String state,
             @RequestParam(defaultValue = "1") int page,

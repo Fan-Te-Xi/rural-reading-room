@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import cn.shuxiang.room.repository.Store;
+import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FormSchema;
+import cn.shuxiang.room.vo.PageResult;
 
+import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 
 import java.io.*;
@@ -23,6 +26,8 @@ import javax.tools.ToolProvider;
 /** 检查生成器的权限、输入校验以及下载的源码能否编译并访问测试库。 */
 class GeneratorTest extends ApiSupport {
     @TempDir Path dir;
+    @Autowired RoomSupport support;
+    @Autowired SqlSession sessionTemplate;
 
     Map<String, Object> spec(String module, String key) {
         var fields =
@@ -70,13 +75,14 @@ class GeneratorTest extends ApiSupport {
                         entry.getName(),
                         new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
-        assertThat(files).hasSize(4);
+        assertThat(files).hasSize(6);
         assertThat(files.get("frontend/src/views/TestDonationsView.vue"))
                 .doesNotContain("姓名 </script>");
         String file = "TestDonationsController.java";
         Path source = dir.resolve(file);
-        Files.writeString(
-                source, files.get("backend/src/main/java/cn/shuxiang/room/generated/" + file));
+        for (var f : files.entrySet())
+            if (f.getKey().endsWith(".java"))
+                Files.writeString(dir.resolve(Path.of(f.getKey()).getFileName()), f.getValue());
         var compiler = ToolProvider.getSystemJavaCompiler();
         assertThat(
                         compiler.run(
@@ -92,14 +98,22 @@ class GeneratorTest extends ApiSupport {
                                         System.getProperty("java.class.path")),
                                 "-d",
                                 dir.toString(),
-                                source.toString()))
+                                source.toString(),
+                                dir.resolve("TestDonationsService.java").toString(),
+                                dir.resolve("TestDonationsMapper.java").toString()))
                 .isZero();
         db.update(files.get("sql/create_ext_test_donations.sql"));
         try (var loader =
                 new URLClassLoader(new URL[] {dir.toUri().toURL()}, getClass().getClassLoader())) {
             var cl = loader.loadClass("cn.shuxiang.room.generated.TestDonationsController");
             var input = loader.loadClass(cl.getName() + "$Input");
-            var component = cl.getConstructor(Store.class).newInstance(db);
+            var mapping = loader.loadClass("cn.shuxiang.room.mapper.generated.TestDonationsMapper");
+            sessionTemplate.getConfiguration().addMapper(mapping);
+            var service = loader.loadClass("cn.shuxiang.room.generated.TestDonationsService");
+            var impl =
+                    service.getConstructor(RoomSupport.class, mapping)
+                            .newInstance(support, sessionTemplate.getMapper(mapping));
+            var component = cl.getConstructor(service).newInstance(impl);
             var actor = Actor.from(db.one(Actor.QUERY + " and u.username='admin'"));
             var body =
                     input.getConstructor(Integer.class, Map.class)
@@ -124,7 +138,7 @@ class GeneratorTest extends ApiSupport {
                                             .invoke(component, body, actor))
                             .get("id");
             var result =
-                    (Store.Page)
+                    (PageResult)
                             cl.getMethod("list", int.class, int.class).invoke(component, 1, 10);
             assertThat(result.total()).isOne();
             assertThat(result.items().get(0).get("answers").toString())

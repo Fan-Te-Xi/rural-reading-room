@@ -11,6 +11,17 @@ public class Problem extends RuntimeException {
         this.status = status;
     }
 
+    /** 单条查询找不到目标时返回 404，避免空对象继续参与业务判断。 */
+    public static <T> T require(T record) {
+        if (record == null) throw missing();
+        return record;
+    }
+
+    /** 状态或版本匹配时应恰好写入一行，否则抛异常让事务回滚。 */
+    public static void changed(int rows) {
+        if (rows != 1) throw conflict("数据已变化，请刷新后重试");
+    }
+
     /** 目标记录不存在或已被其他操作移除。 */
     public static Problem missing() {
         return new Problem(HttpStatus.NOT_FOUND, "记录不存在或已被移除");

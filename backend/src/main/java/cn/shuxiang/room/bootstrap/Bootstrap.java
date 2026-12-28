@@ -1,7 +1,6 @@
 package cn.shuxiang.room.bootstrap;
 
 import cn.shuxiang.room.common.Row;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Permissions;
 import cn.shuxiang.room.service.AuthService;
 import cn.shuxiang.room.service.FlowEngine.Node;
@@ -19,7 +18,7 @@ import java.util.*;
 /** 数据库迁移完成后执行一次的初始化入口。正式模式创建基础配置，演示模式另加虚构业务数据。 */
 @Component
 public class Bootstrap implements ApplicationRunner {
-    private final Store db;
+    private final SeedStore db;
     private final PasswordEncoder encoder;
     private final DemoData demoData;
     private final boolean demo;
@@ -27,7 +26,7 @@ public class Bootstrap implements ApplicationRunner {
     private final String bind;
 
     Bootstrap(
-            Store db,
+            SeedStore db,
             PasswordEncoder encoder,
             DemoData demoData,
             @Value("${room.demo}") boolean demo,

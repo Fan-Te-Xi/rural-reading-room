@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
-/** 生成模块与 JDBC 之间的类型转换。校验规则与在线表单保持一致。 */
+/** 生成模块与 Mapper 之间的类型转换。校验规则与在线表单保持一致。 */
 public final class GeneratedValues {
     private GeneratedValues() {}
 

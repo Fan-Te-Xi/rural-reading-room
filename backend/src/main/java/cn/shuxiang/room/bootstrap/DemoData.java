@@ -1,6 +1,5 @@
 package cn.shuxiang.room.bootstrap;
 
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngine;
 
@@ -12,10 +11,10 @@ import java.util.*;
 /** 仅在首次创建演示库时生成虚构书目、读者、借阅与活动。日期以安装日为基准，之后不会每天重置。 */
 @Component
 class DemoData {
-    private final Store db;
+    private final SeedStore db;
     private final FlowEngine engine;
 
-    DemoData(Store db, FlowEngine engine) {
+    DemoData(SeedStore db, FlowEngine engine) {
         this.db = db;
         this.engine = engine;
     }

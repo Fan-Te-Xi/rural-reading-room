@@ -3,9 +3,9 @@ package cn.shuxiang.room.controller;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.flow.DecisionRequest;
 import cn.shuxiang.room.dto.flow.FlowTemplateRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -69,7 +69,7 @@ public class FlowController {
 
     /** 按待办、已办、本人发起或全部可见记录分页。查询条件由后端根据账号和角色决定。 */
     @GetMapping("/flows")
-    public Store.Page flows(
+    public PageResult flows(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(defaultValue = "all") String tab,
             @RequestParam(defaultValue = "1") int page,

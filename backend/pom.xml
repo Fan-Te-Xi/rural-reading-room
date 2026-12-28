@@ -17,7 +17,7 @@
     <java.version>17</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
-  <!-- Web、鉴权、参数校验与 JDBC 支撑接口。Flyway 在启动时依次执行数据库迁移。 -->
+  <!-- Web、鉴权、参数校验与 MyBatis-Plus 支撑接口。Flyway 在启动时依次执行数据库迁移。 -->
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -28,8 +28,9 @@
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-jdbc</artifactId>
+      <groupId>com.baomidou</groupId>
+      <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+      <version>3.5.7</version>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

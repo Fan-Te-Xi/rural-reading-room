@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
-import cn.shuxiang.room.repository.Store;
+import cn.shuxiang.room.bootstrap.SeedStore;
 
 import com.fasterxml.jackson.databind.*;
 
@@ -26,7 +26,7 @@ import java.util.*;
 @ActiveProfiles("test")
 abstract class ApiSupport {
     @Autowired MockMvc mvc;
-    @Autowired Store db;
+    @Autowired SeedStore db;
     @Autowired ObjectMapper json;
 
     /** 通过登录接口取得 MockMvc 会话，后续请求以该身份执行。 */

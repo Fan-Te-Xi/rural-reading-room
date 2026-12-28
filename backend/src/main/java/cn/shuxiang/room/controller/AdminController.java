@@ -4,9 +4,9 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.AdminService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -76,7 +76,7 @@ public class AdminController {
     /** 按登录名或显示名分页查询账号。结果只含管理所需字段，不返回密码摘要。 */
     @GetMapping("/admin/users")
     @PreAuthorize(MANAGE)
-    public Store.Page users(
+    public PageResult users(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
@@ -104,7 +104,7 @@ public class AdminController {
     /** 按操作人、动作或对象检索审计日志，供管理员回溯关键操作。 */
     @GetMapping("/admin/audit")
     @PreAuthorize("hasAuthority('audit.read')")
-    public Store.Page audit(
+    public PageResult audit(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "12") int size) {

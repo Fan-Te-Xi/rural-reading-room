@@ -1,6 +1,6 @@
 # 青禾书屋 · 乡村公益书屋图书借阅与阅读活动管理系统
 
-馆员按馆藏码办理借还，读者可以自助续借、报名和填表，管理员负责权限、借期与审批配置。前端使用 Vue 3 和 TypeScript，后端使用 Java 17 和 Spring Boot 3.5，数据访问使用 Spring JDBC，数据库结构由 Flyway 管理。
+馆员按馆藏码办理借还，读者可以自助续借、报名和填表，管理员负责权限、借期与审批配置。前端使用 Vue 3 和 TypeScript，后端使用 Java 17 和 Spring Boot 3.5，业务接口使用 MyBatis-Plus 3.5.7，按 Controller → Service 接口 → ServiceImpl 实现 → Mapper 分层，数据库结构由 Flyway 管理。
 
 **[第一次看代码，从借书流程开始](docs/项目导览.md)** · [系统设计说明书](docs/系统设计说明书.pdf) · [数据库字典](database/README.md) · [核对数据的 SQL](database/check.sql)
 

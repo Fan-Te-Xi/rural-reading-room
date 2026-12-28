@@ -4,9 +4,9 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.event.EventRequest;
 import cn.shuxiang.room.dto.event.SignupRequest;
 import cn.shuxiang.room.dto.event.SubmitEventRequest;
-import cn.shuxiang.room.repository.Store;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.EventService;
+import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 
@@ -43,7 +43,7 @@ public class EventController {
     /** 按角色限制可见场次，汇总报名与签到情况。读者可以判断自己是否已报名，无需读取他人名单。 */
     @GetMapping
     @PreAuthorize(READ)
-    public Store.Page list(
+    public PageResult list(
             @AuthenticationPrincipal Actor actor,
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "all") String state,
@@ -130,8 +130,8 @@ public class EventController {
     }
 
     /**
-     * 现场签到。例如 /api/events/8/signups/12/check-in 中，8 是活动编号，12 是读者编号。{@code @PathVariable} 分别把两个数字交给 id 和
-     * memberId。签到成功后页面重新加载名单。
+     * 现场签到。例如 /api/events/8/signups/12/check-in 中，8 是活动编号，12 是读者编号。{@code @PathVariable} 分别把两个数字交给
+     * id 和 memberId。签到成功后页面重新加载名单。
      */
     @PostMapping("/{id}/signups/{memberId}/check-in")
     @PreAuthorize(ATTEND)
