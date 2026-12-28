@@ -11,11 +11,15 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.Map;
 
-/** 处理登录、退出、改密和会话恢复。浏览器只通过 Cookie 保持会话，密码摘要留在服务端。 */
+/** 登录、退出和改密的入口。打开页面时先读会话，再决定显示登录框还是工作台。Cookie 帮服务器找到对应会话，密码摘要留在服务端。 */
 @RestController
 @RequestMapping("/api")
 public class AuthController {

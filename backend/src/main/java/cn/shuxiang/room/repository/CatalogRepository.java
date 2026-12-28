@@ -10,7 +10,8 @@ import cn.shuxiang.room.exception.Problem;
 
 import org.springframework.stereotype.Repository;
 
-import java.util.*;
+import java.util.List;
+import java.util.Locale;
 
 /** 书目、复本与读者的数据库操作。 */
 @Repository
@@ -108,26 +109,32 @@ where (lower(m.name) like ? escape '!' or lower(m.card_no) like ? escape '!' or 
                 term);
     }
 
+    /** 按读者主键联查未还和逾期数量。办理借阅前，页面据此提前提示限制。 */
     public Row member(long id) {
         return db.one(MEMBERS + " where m.id=?", db.today(), id);
     }
 
+    /** 增补馆藏时先锁书目。两个窗口给同一种书加册时，需要依次计算下一张条码。 */
     public Book lockBook(long id) {
         return db.entity(Book.class, "select * from book where id=? for update", id);
     }
 
+    /** 按实物主键锁定这一册，再判断馆员是否可以把它改为维修或注销状态。 */
     public Copy lockCopy(long id) {
         return db.entity(Copy.class, "select * from copy where id=? for update", id);
     }
 
+    /** 计算这个书目曾登记过的总册数，包括已注销的册。生成新条码时不能复用旧编号。 */
     public long copyCount(long bookId) {
         return db.count("select count(*) from copy where book_id=?", bookId);
     }
 
+    /** 修改一册的在架、维修或注销状态。调用前由 CatalogService 排除仍在借的书。 */
     public void updateState(long id, String state) {
         db.change("update copy set state=? where id=?", state, id);
     }
 
+    /** 新建书目并返回数据库分配的 book.id。接下来每册入库都把这个值写入 copy.book_id。 */
     public long createBook(BookRequest input) {
         return db.insert(
                 """
@@ -142,6 +149,7 @@ insert into book(title,author,isbn,publisher,category,shelf,created_at) values(?
                 db.now());
     }
 
+    /** 只有版本号 rev 仍与页面一致时才更新书目。更新后版本加一，旧页面再次保存会收到冲突提示。 */
     public void updateBook(long id, BookRequest input) {
         db.change(
                 """
@@ -157,6 +165,7 @@ update book set title=?,author=?,isbn=?,publisher=?,category=?,shelf=?,rev=rev+1
                 input.rev());
     }
 
+    /** 登记一册实物。多册书可以共用 bookId，馆藏码 code 必须各不相同。 */
     public long insertCopy(long bookId, String code) {
         return db.insert(
                 "insert into copy(book_id,barcode,created_at) values(?,?,?)",
@@ -165,6 +174,7 @@ update book set title=?,author=?,isbn=?,publisher=?,category=?,shelf=?,rev=rev+1
                 db.now());
     }
 
+    /** 新增读者并记录办证日期。card_no 统一转为大写，后续凭证号办理借书。 */
     public long createMember(MemberRequest m) {
         return db.insert(
                 "insert into member(card_no,name,phone,village,active,joined_on)"
@@ -177,6 +187,7 @@ update book set title=?,author=?,isbn=?,publisher=?,category=?,shelf=?,rev=rev+1
                 db.today());
     }
 
+    /** 按主键和版本修改读者资料。即使换了证号，原借单也能通过 member_id 找到这个人。 */
     public void updateMember(long id, MemberRequest m) {
         db.change(
                 "update member set name=?,card_no=?,phone=?,village=?,active=?,rev=rev+1 where id=?"

@@ -24,6 +24,7 @@ watch(data, (page) => {
 function giveBack() {
   if (!selected.value) return
   void execute(async () => {
+    // 归还用借单号定位这一次借阅。同一册书可以先后借给多人，不能按书名直接归还。
     const loan = await api<Loan>('/loans/' + selected.value!.id + '/return', 'POST')
     notify('已归还《' + loan.title + '》，请放回 ' + loan.shelf)
     emit('done', loan)

@@ -1,8 +1,11 @@
 package cn.shuxiang.room.dto.loan;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
-import java.util.*;
-
-/** renewed 是页面上看到的已续借次数。两次提交同一旧值时，只有第一次可以成功。 */
+/**
+ * 续借只提交旧次数。{@code @NotNull} 拒绝漏填，{@code @Min}(0) 拒绝负数。新的应还日由服务端计算。
+ *
+ * @param renewed 页面显示的已续借次数。第一次续借提交 0，成功后数据库才改为 1
+ */
 public record RenewRequest(@NotNull @Min(0) Integer renewed) {}

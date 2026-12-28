@@ -12,11 +12,18 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.Map;
 
-/** 管理书屋规则、账号、角色与审计。所有授权变更由后端复核，避免留下无人能处理的审批任务。 */
+/** 管理书屋规则、账号、角色与审计。修改角色会影响该角色下的账号。保存前要确认尚未办结的审批仍然有人能处理。 */
 @RestController
 @RequestMapping("/api")
 public class AdminController {

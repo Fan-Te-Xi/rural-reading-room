@@ -13,9 +13,16 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.List;
 
 /** 维护书目、实物复本和借阅证。book 描述一种书，copy 的每一行代表一册可以独立流通的实物。 */
 @RestController
@@ -27,7 +34,7 @@ public class CatalogController {
         this.service = service;
     }
 
-    /** 按关键词、类别和可借条件分页检索。先按书目汇总复本，再返回数量，避免把同名的每一册都列为书目。 */
+    /** GET /api/books 返回书目列表。{@code @RequestParam} 读取网址里的筛选条件，例如 available=true 只看至少有一册可借的书目。 */
     @GetMapping("/books")
     @PreAuthorize("hasAuthority('book.read')")
     public Store.Page books(
@@ -46,7 +53,7 @@ public class CatalogController {
         return service.categories();
     }
 
-    /** 按书目编号返回详情和各册馆藏码，借出弹窗据此选择具体实物。 */
+    /** GET /api/books/46 中的 46 表示一种书。页面从返回结果里的 copies 列表选择具体的一册，借出时提交它的馆藏码。 */
     @GetMapping("/books/{id}")
     @PreAuthorize("hasAuthority('book.read')")
     public Row book(@PathVariable long id) {

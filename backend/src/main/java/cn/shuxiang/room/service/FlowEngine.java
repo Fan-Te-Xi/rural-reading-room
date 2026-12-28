@@ -7,6 +7,7 @@ import cn.shuxiang.room.security.Actor;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -60,6 +61,7 @@ public class FlowEngine {
             long objectId,
             String title,
             Object payload) {
+        // 送审时读取并保存当前模板。以后管理员调整审批顺序，已经送审的申请仍沿用旧顺序。
         Row template = db.one("select * from flow_template where id=? for update", templateId);
         Problem.check(
                 template.flag("enabled") && purpose.equals(template.str("purpose")),

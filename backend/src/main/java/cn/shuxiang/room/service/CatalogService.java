@@ -33,10 +33,12 @@ public class CatalogService {
         return repo.books(q, category, available, page, size);
     }
 
+    /** 从已登记的书目中取分类，让检索下拉框和实际库存共用同一份分类。 */
     public List<String> categories() {
         return repo.categories();
     }
 
+    /** 传入的是书目编号。返回书目信息及其所有实物条码，供借书弹窗选定具体一册。 */
     public Row book(long id) {
         return repo.book(id);
     }

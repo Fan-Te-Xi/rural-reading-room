@@ -1,7 +1,7 @@
 /** 前后端数据约定。字段名和后端 JSON 对应，业务时间按书屋时区展示。rev 表示读到这条记录时的版本。 */
 
 /** 当前登录人。id 是账号主键，memberId 才是读者档案主键，馆员通常没有绑定的读者档案。 */
-export interface Actor {
+interface Actor {
   id: number
   username: string
   displayName: string
@@ -193,7 +193,7 @@ export interface Entry {
 }
 
 /** 单个审批节点，role 是可处理的角色代码，allowSelf 表示是否允许发起人自审。 */
-export interface Step {
+interface Step {
   name: string
   role: string
   allowSelf: boolean

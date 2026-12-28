@@ -9,8 +9,10 @@ import MemberPicker from './MemberPicker.vue'
 import BookCover from './BookCover.vue'
 import SearchBox from './SearchBox.vue'
 import EmptyState from './EmptyState.vue'
+// 父页面把借阅规则传进来。card、barcode 是从读者页或馆藏页带过来的可选信息。
 const props = defineProps<{ rules: Settings; card?: string; barcode?: string }>()
 const emit = defineEmits<{ close: []; done: [loan: Loan] }>()
+// ref 保存页面上会变化的值。member 是读者，selected 是书目，code 才是手里这一本书的条码。
 const member = ref<Member>()
 const selected = ref<Book>()
 const code = ref('')
@@ -29,6 +31,7 @@ const blocked = computed(
         ? '请先归还逾期图书'
         : ''),
 )
+// 搜索框的文字变化时，重新查书。此时还没有办理借出。
 watch(q, search)
 
 /** 读取该书目的全部复本。扫码精确命中时使用指定册，避免把同名的另一册借出去。 */
@@ -60,8 +63,11 @@ onMounted(() => {
 function save() {
   if (!member.value || !code.value || blocked.value) return
   void execute(async () => {
+    // api.ts 会在路径前加 /api。这里只发两个编号，经办人和应还日由后端确定。
+    // await 等待 LoanController.borrow 的响应。请求失败时不会执行下面的成功提示。
     const result = await api<Loan>('/loans', 'POST', { cardNo: member.value!.cardNo, barcode: code.value })
     notify('已借出《' + result.title + '》，请于 ' + result.dueDate + ' 前归还')
+    // 通知 LoansView.vue 的 @done 处理函数关闭弹窗、刷新借阅列表。
     emit('done', result)
   })
 }

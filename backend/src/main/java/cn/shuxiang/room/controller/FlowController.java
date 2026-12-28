@@ -11,11 +11,19 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
-/** 管理流程模板和审批中心。模板规定今后怎么审，实例保存每次实际审批时采用的节点与内容。 */
+/** 审批入口。模板是办理顺序，例如先由馆员初审，再由管理员复核。每提交一份申请，就按当时的模板建立一条独立的流程实例。 */
 @RestController
 @RequestMapping("/api")
 public class FlowController {

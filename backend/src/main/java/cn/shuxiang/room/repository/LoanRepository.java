@@ -10,9 +10,12 @@ import cn.shuxiang.room.exception.Problem;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
-/** 借阅数据访问。单表返回实体，台账与导出复用同一组联查条件。 */
+/**
+ * {@code @Repository} 标记负责读写数据库的类。查单张表时把一行装入实体，台账需要多张表的信息，所以返回组合后的 Row。
+ */
 @Repository
 public class LoanRepository {
     private final Store db;
@@ -88,13 +91,13 @@ where (lower(c.barcode) like ? escape '!' or lower(b.title) like ? escape '!'
         return db.entity(RoomSettings.class, "select * from room_settings where id=1");
     }
 
-    /** 借书时先锁借阅证，避免同一读者并发绕过借阅册数上限。 */
+    /** FOR UPDATE 让同样要锁这条记录的请求等待，直到当前事务提交或回滚。证号不存在时返回 null，由业务层给出提示。 */
     public Member lockMember(String cardNo) {
         return db.findEntity(
                 Member.class, "select * from member where card_no=? for update", cardNo);
     }
 
-    /** 按唯一条码锁定实物，必须在同一个事务内完成后续扣减。 */
+    /** 按唯一条码锁定并读取这一册书。条码通过问号传入，避免把用户输入拼进 SQL。 */
     public Copy lockCopy(String barcode) {
         return db.findEntity(Copy.class, "select * from copy where barcode=? for update", barcode);
     }
@@ -104,19 +107,22 @@ where (lower(c.barcode) like ? escape '!' or lower(b.title) like ? escape '!'
         return db.entity(Loan.class, "select * from loan where id=? for update", id);
     }
 
+    /** 续借前重新读取借阅证状态，防止停用后继续延长借期。 */
     public boolean activeMember(long id) {
         return db.one("select active from member where id=?", id).flag("active");
     }
 
+    /** 只数还没有归还时间的借单。一个人历史上借过 20 册、还了 18 册，当前在借就是 2 册。 */
     public long activeCount(long memberId) {
         return db.count(
                 "select count(*) from loan where member_id=? and returned_at is null", memberId);
     }
 
+    /** 同时满足未归还和应还日早于今天，才算逾期。今天到期的书仍能按时归还。 */
     public boolean hasOverdue(long memberId) {
         return db.count(
                         "select count(*) from loan where member_id=? and returned_at is null and"
-                            + " due_date<?",
+                                + " due_date<?",
                         memberId,
                         db.today())
                 > 0;
@@ -127,11 +133,12 @@ where (lower(c.barcode) like ? escape '!' or lower(b.title) like ? escape '!'
         db.change("update copy set state='ON_LOAN' where id=? and state='AVAILABLE'", id);
     }
 
+    /** 归还后把这册书从在借改回在架。若它已经是别的状态，change 会抛出异常，让整笔归还回滚。 */
     public void releaseCopy(long id) {
         db.change("update copy set state='AVAILABLE' where id=? and state='ON_LOAN'", id);
     }
 
-    /** 占用键与复本号同时写入，数据库唯一约束防止一册同时借给两人。 */
+    /** 这里有六个问号。第一个和最后一个都填复本号。copy_id 永久记录借的是哪一册，open_copy_id 仅在未归还时占用。唯一约束阻止同一册出现两笔在借记录。 */
     public long insert(long copyId, long memberId, LocalDate dueDate, long actorId) {
         return db.insert(
                 """
@@ -150,13 +157,13 @@ values(?,?,?,?,?,?)
     public void close(long id, long actorId) {
         db.change(
                 "update loan set returned_at=?,received_by=?,open_copy_id=null where id=? and"
-                    + " returned_at is null",
+                        + " returned_at is null",
                 db.now(),
                 actorId,
                 id);
     }
 
-    /** 用页面上的旧次数拦截重复续借。 */
+    /** 用页面上的旧次数拦截重复续借。两个窗口都提交 0 时，第一次改成 1，第二次的 WHERE 条件就匹配不到记录。 */
     public void extend(long id, int renewed, LocalDate dueDate) {
         db.change(
                 "update loan set due_date=?,renewed=renewed+1 where id=? and renewed=?",

@@ -103,6 +103,7 @@ where id=? and rev=?
     @Transactional
     public Map<String, Object> fill(long id, Actor actor, FormEntryRequest input) {
         Row form = db.one("select * from form_def where id=? for update", id);
+        // 读者填写期间，管理员可能改了题目。版本对不上就请读者重新打开，避免把旧答案填进新问题。
         if (!form.flag("published") || input.rev() != form.num("rev"))
             throw Problem.conflict("该表单已更新或下线，请重新打开表单");
         var fields = db.decodeList(form.str("fieldsJson"), Field.class);

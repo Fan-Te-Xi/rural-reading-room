@@ -11,11 +11,19 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
-/** 管理可配置的在线表单。一份 form_def 可产生多份 form_entry，每份填报独立保留提交时的字段。 */
+/** 管理在线表单。例如一份赠书登记表对应一条 form_def，三位读者各填一次就有三条 form_entry。每条记录保留提交时的字段和答案。 */
 @RestController
 @RequestMapping("/api")
 public class FormController {

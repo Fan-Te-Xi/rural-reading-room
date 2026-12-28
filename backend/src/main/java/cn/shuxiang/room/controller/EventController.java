@@ -13,9 +13,18 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 /** 阅读活动从草稿、提审到报名与签到的接口。reading_event 存放场次，signup 关联活动和读者。 */
 @RestController
@@ -100,7 +109,7 @@ public class EventController {
         return service.export(id, actor);
     }
 
-    /** 锁定场次后依次检查报名时间、借阅证、重复报名和剩余人数，再写入 signup。 */
+    /** 报名入口。路径中的 id 是活动编号。读者可以自己报名，工作人员代办时还要在请求体中提交 memberId。成功后返回报名记录的编号。 */
     @PostMapping("/{id}/signups")
     @PreAuthorize("hasAnyAuthority('event.attend','self')")
     public Map<String, Long> register(
@@ -120,7 +129,10 @@ public class EventController {
         service.remove(id, memberId, actor);
     }
 
-    /** 从开始前 30 分钟至结束时刻可签到。只更新签到时间为空的行，重复请求不会改写首次时间。 */
+    /**
+     * 现场签到。例如 /api/events/8/signups/12/check-in 中，8 是活动编号，12 是读者编号。{@code @PathVariable} 分别把两个数字交给 id 和
+     * memberId。签到成功后页面重新加载名单。
+     */
     @PostMapping("/{id}/signups/{memberId}/check-in")
     @PreAuthorize(ATTEND)
     public void checkIn(

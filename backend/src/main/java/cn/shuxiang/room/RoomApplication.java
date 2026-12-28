@@ -9,7 +9,8 @@ import java.time.Clock;
 import java.time.ZoneId;
 
 /**
- * Spring Boot 后端启动入口。应用扫描本包及其子包，自动装配控制器、权限校验、数据库连接和迁移。 账号由 app_user 和 app_role 提供，因此排除框架自带的默认用户配置。
+ * 启动后端时从 main 方法开始。{@code @SpringBootApplication} 让 Spring
+ * 扫描当前包及子包，找到控制器、业务类和数据访问类。系统使用自己的账号和角色表，因此关闭框架自带的默认用户配置。
  */
 @SpringBootApplication(
         exclude =
@@ -21,7 +22,9 @@ public class RoomApplication {
         SpringApplication.run(RoomApplication.class, args);
     }
 
-    /** 为整个书屋提供同一时钟。到期日、签到时间和工作台统计使用相同的业务时区。 */
+    /**
+     * {@code @Bean} 把返回的时钟交给 Spring 统一管理。{@code @Value} 从配置中读取书屋时区，确保借阅到期日、签到时间和工作台统计使用同一天。
+     */
     @Bean
     Clock roomClock(@Value("${room.zone}") String zone) {
         return Clock.system(ZoneId.of(zone));

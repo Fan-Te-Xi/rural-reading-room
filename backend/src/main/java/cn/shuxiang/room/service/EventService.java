@@ -123,7 +123,7 @@ public class EventService {
         return file.send("event-" + id);
     }
 
-    /** 锁定场次后依次检查报名时间、借阅证、重复报名和剩余人数，再写入 signup。 */
+    /** 例如活动只剩 1 个名额，两人同时点击报名。{@code @Transactional} 让场次锁一直保留到报名写入完成，后一个请求重新计数就能看到已经满员。 */
     @Transactional
     public Map<String, Long> register(long id, Actor actor, SignupRequest input) {
         Long member = input.memberId();
@@ -166,11 +166,12 @@ public class EventService {
                         && !now.isBefore(event.startsAt().minusMinutes(30))
                         && !now.isAfter(event.endsAt()),
                 "签到时间为活动开始前 30 分钟至活动结束");
+        // 报名 18 人、签到 6 人时，再给一人签到，结果应是报名 18 人、签到 7 人。
         repo.checkIn(id, memberId, now);
         db.audit(actor, "活动签到", event.title() + " / 读者 #" + memberId);
     }
 
-    /** 结束时间要同时晚于开始时间和当前时间，容量限制由上面的 @Min 和 @Max 检查。 */
+    /** 结束时间要同时晚于开始时间和当前时间，容量限制由 EventRequest 的 {@code @Min} 和 {@code @Max} 检查。 */
     private void validate(EventRequest e) {
         Problem.check(
                 e.endsAt().isAfter(e.startsAt()) && e.endsAt().isAfter(db.now()),

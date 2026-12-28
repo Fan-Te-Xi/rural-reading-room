@@ -52,6 +52,8 @@ async function request(path: string, method: string, body?: unknown) {
   if (method !== 'GET') headers['X-CSRF-TOKEN'] = session.token
   let res: Response
   try {
+    // 例如传入 /loans，浏览器请求 /api/loans。开发时由 vite.config.ts 转给 Spring Boot。
+    // same-origin 让同源请求带上会话 Cookie。登录身份保存在服务端，前端无需再提交经办人。
     res = await fetch('/api' + path, {
       method,
       headers,
@@ -77,6 +79,7 @@ async function request(path: string, method: string, body?: unknown) {
 /** 处理普通接口。既支持返回 JSON 的查询，也支持成功后没有响应正文的操作。 */
 export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await request(path, method, body)
+  // 借书成功会返回借单 JSON，签到成功可能只返回状态码。先读文本，避免把空正文当 JSON 解析。
   const data = await res.text()
   return (data ? JSON.parse(data) : undefined) as T
 }

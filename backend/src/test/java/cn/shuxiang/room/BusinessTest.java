@@ -3,6 +3,10 @@ package cn.shuxiang.room;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
+import cn.shuxiang.room.dto.admin.AccountRequest;
+import cn.shuxiang.room.dto.auth.LoginRequest;
+import cn.shuxiang.room.dto.auth.PasswordRequest;
+
 import org.junit.jupiter.api.*;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +16,24 @@ import java.util.*;
 /** 从 HTTP 入口核验借还、审批、权限与统计。除响应外，还要检查后续查询能否看到正确结果。 */
 @Transactional
 class BusinessTest extends ApiSupport {
+    /** 演示 WRITE_ONLY 的两面。服务端能收到输入，但响应 JSON 不能把原密码或新密码带回页面。 */
+    @Test
+    void passwordFieldsAreOnlyAcceptedAsInput() throws Exception {
+        var login =
+                json.readValue(
+                        "{\"username\":\"reader\",\"password\":\"sample\"}", LoginRequest.class);
+        assertThat(login.password()).isEqualTo("sample");
+        assertThat(json.writeValueAsString(login)).isEqualTo("{\"username\":\"reader\"}");
+        var change =
+                json.readValue("{\"current\":\"old\",\"next\":\"new\"}", PasswordRequest.class);
+        assertThat(change.current()).isEqualTo("old");
+        assertThat(change.next()).isEqualTo("new");
+        assertThat(json.writeValueAsString(change)).isEqualTo("{}");
+        var account = json.readValue("{\"password\":\"sample\"}", AccountRequest.class);
+        assertThat(account.password()).isEqualTo("sample");
+        assertThat(json.readTree(json.writeValueAsBytes(account)).has("password")).isFalse();
+    }
+
     /** 比较匿名、缺少令牌以及角色权限不足的请求，确保服务端拒绝越权操作。 */
     @Test
     void csrfAuthenticationAndAccessBoundaries() throws Exception {

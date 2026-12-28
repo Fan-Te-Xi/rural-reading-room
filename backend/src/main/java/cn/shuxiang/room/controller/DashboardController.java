@@ -5,11 +5,14 @@ import cn.shuxiang.room.service.DashboardService;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
+import java.util.Map;
 
-/** 工作台与通知角标。区分书目种数、实物册数和未归还借阅笔数，统一使用书屋本地日期。 */
+/** 工作台和菜单提醒。例如有三册《边城》，其中一册借出，统计结果是 1 种书、3 册馆藏、1 笔在借。日期按书屋时区计算。 */
 @RestController
 @RequestMapping("/api")
 public class DashboardController {

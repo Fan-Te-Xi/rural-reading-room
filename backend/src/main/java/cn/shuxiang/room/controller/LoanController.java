@@ -11,24 +11,42 @@ import jakarta.validation.Valid;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.*;
-
-/** 借阅管理的服务端入口。每笔 loan 关联一张借阅证和一册 copy。借出、归还和续借使用独立事务。 */
+/**
+ * 借阅接口。{@code @RestController} 让 Spring 接收浏览器请求并把返回的借单转成 JSON。类上的 {@code @RequestMapping} 指定公共前缀 /api，方法上的路径接在它后面。
+ */
 @RestController
 @RequestMapping("/api")
 public class LoanController {
+    // Spring 会把已经创建好的 LoanService 传给构造方法，页面无需自己创建业务对象。
     private final LoanService service;
 
     public LoanController(LoanService service) {
         this.service = service;
     }
 
+    // 查看台账和实际办理借还分属两个权限，有查看权限不代表能改库存。
     private static final String READ = "hasAuthority('loan.read')";
     private static final String EDIT = "hasAuthority('loan.edit')";
 
-    /** 供馆员按条件分页查看借阅明细，联查图书、馆藏码和借阅人。 */
+    /**
+     * 馆员查询借阅台账。例如 GET /api/loans?state=active&amp;page=1 只看第一页在借记录。 {@code @RequestParam}
+     * 从网址的查询部分取值，defaultValue 表示没填时采用的值。
+     *
+     * @param q 书名、条码、证号或读者姓名的一部分
+     * @param state all 全部、active 在借、returned 已还、due 今天到期、overdue 逾期
+     * @param memberId 若只看某位读者则传其主键，不填则不限定读者
+     * @param page 从 1 开始的页码
+     * @param size 每页条数，默认 10 条
+     * @return 当前页数据、总条数、页码和每页条数
+     */
     @GetMapping("/loans")
     @PreAuthorize(READ)
     public Store.Page loans(
@@ -63,8 +81,11 @@ public class LoanController {
     }
 
     /**
-     * 借书登记入口，对应前端 CheckoutDialog.vue 的 save 方法。 前端调用 POST /api/loans，Spring 在进入方法前核验 loan.edit
-     * 权限与输入格式。 事务覆盖库存、借阅单和日志，写入失败时一起回滚。
+     * 借书弹窗的 save 方法发送 POST /api/loans。可从这里开始在 IDEA 里打断点。
+     *
+     * <p>{@code @PostMapping} 匹配提交地址，{@code @PreAuthorize} 检查经办人是否有借出权限。
+     * {@code @AuthenticationPrincipal} 提供当前登录人，{@code @RequestBody} 把 JSON 转成 CheckoutRequest，
+     * {@code @Valid} 按请求类里的注解检查两个编号。校验通过后交给 {@link LoanService#borrow}。
      *
      * @param actor 当前登录的经办人，由 Spring Security 注入，不能由浏览器指定
      * @param input 读者借阅证号和具体一册书的馆藏码
@@ -77,14 +98,27 @@ public class LoanController {
         return service.borrow(actor, input);
     }
 
-    /** 根据借阅单编号登记归还人和时间，清空在借唯一键，并把对应复本恢复为在架。 */
+    /**
+     * 还书弹窗发送 POST /api/loans/773/return，{@code @PathVariable} 会从路径中取出数字 773。
+     *
+     * @param id 这一次借阅的单号，不是书目编号或实物条码
+     * @param actor 当前办理归还的馆员
+     * @return 归还后的借单，包含还书时间和书架位置
+     */
     @PostMapping("/loans/{id}/return")
     @PreAuthorize(EDIT)
     public Row giveBack(@PathVariable long id, @AuthenticationPrincipal Actor actor) {
         return service.giveBack(id, actor);
     }
 
-    /** 核验借阅归属与续借资格。从原应还日延长一个借期，保留原借出日期，并递增已续借次数。 */
+    /**
+     * 馆员可代办，读者只能给自己的借单续借。接口先检查角色权限，业务层再核对这张借单属于谁。
+     *
+     * @param id 借阅单号
+     * @param actor 当前登录的读者或馆员
+     * @param input 页面上显示的旧续借次数，用于识别重复提交
+     * @return 更新了应还日和续借次数的借单
+     */
     @PostMapping("/loans/{id}/renew")
     @PreAuthorize("hasAnyAuthority('loan.edit','self')")
     public Row renew(

@@ -25,6 +25,7 @@ const open = computed(() => props.event.state === 'PUBLISHED' && props.event.end
 const checkable = computed(
   () => open.value && Date.parse(props.event.startsAt + 'Z') - Date.parse(session.now + 'Z') <= 1800000,
 )
+// 名单里每一行都是一次报名。只有 checkedAt 有时间才算到场，签到不占用新的名额。
 const count = computed(() => signups.value.filter((s) => s.checkedAt).length)
 const adding = ref(false)
 const selected = ref<Member>()
@@ -39,6 +40,7 @@ onMounted(() => run(load))
 async function signup() {
   if (!selected.value) return
   void execute(async () => {
+    // event.id 在 URL 中标识场次，memberId 在请求体中标识代报名的读者。
     await api(path + '/signups', 'POST', { memberId: selected.value!.id })
     adding.value = false
     selected.value = undefined

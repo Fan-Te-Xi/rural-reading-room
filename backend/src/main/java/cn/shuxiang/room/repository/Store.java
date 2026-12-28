@@ -16,7 +16,10 @@ import java.sql.*;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 /** 封装 Spring JDBC 常用操作。业务层提供固定 SQL 结构，用户数据按占位符绑定，查询结果映射为 Row。 */
 @Component
@@ -77,7 +80,9 @@ public class Store {
                 .replaceAll(m -> m.group(1).toUpperCase(Locale.ROOT));
     }
 
-    /** 单表查询按字段名映射到实体。找不到返回 null，重复命中时拒绝任意选取一行。 */
+    /**
+     * 按列名创建 Java 实体。例如查询 loan 表时，member_id 映射到 Loan.memberId()。找不到记录返回 null，查到多行则报错，避免把别人的记录当成本次结果。
+     */
     public <T> T findEntity(Class<T> type, String sql, Object... args) {
         var rows =
                 jdbc.query(
@@ -129,10 +134,12 @@ public class Store {
         jdbc.update(
                 connection -> {
                     PreparedStatement ps = connection.prepareStatement(sql, new String[] {"id"});
+                    // 数组从 0 开始，SQL 参数位置从 1 开始。args[0] 对应第一处问号。
                     for (int i = 0; i < args.length; i++) ps.setObject(i + 1, args[i]);
                     return ps;
                 },
                 keys);
+        // 返回本次 INSERT 生成的主键。例如借书时返回借单号，不能拿全表最大的编号猜测。
         return Objects.requireNonNull(keys.getKey()).longValue();
     }
 

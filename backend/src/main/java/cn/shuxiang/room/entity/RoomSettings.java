@@ -1,6 +1,5 @@
 package cn.shuxiang.room.entity;
 
-
 /**
  * 书屋设置与借阅规则。对应 qinghe_library.room_settings 表的一行。
  *

@@ -40,6 +40,7 @@ const selected = ref<Loan>()
 const barcode = ref(String(route.query.barcode || ''))
 const card = ref(String(route.query.card || ''))
 const query = () => ({ q: self ? undefined : q.value, state: state.value, memberId: memberId.value })
+// “我的借阅”和馆员台账复用这张表。读者接口由后端根据登录身份限定数据范围。
 const { data, loading, load, search } = usePage<Loan>(self ? '/self/loans' : '/loans', query)
 const { busy, execute } = useAction()
 const tabs = [
@@ -68,6 +69,7 @@ function returning(loan?: Loan) {
 
 /** 借还完成后刷新列表和提醒。新借出记录在第一页，归还时保留原页码。 */
 async function done() {
+  // close() 会清空弹窗类型，先记下这次是在借书还是还书，再决定列表要跳到哪一页。
   const borrowed = dialog.value === 'borrow'
   close()
   if (borrowed) {
@@ -90,6 +92,7 @@ async function renew(l: Loan) {
   )
     return
   void execute(async () => {
+    // 例如第 773 笔借单首次续借，路径为 /loans/773/renew，请求体为 { renewed: 0 }。
     await api('/loans/' + l.id + '/renew', 'POST', { renewed: l.renewed })
     notify('续借成功，新应还日 ' + nextDate)
     await load(data.value.page)

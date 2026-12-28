@@ -20,7 +20,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/** 配置 Spring Security 请求过滤链。登录会话负责识别账号，方法上的权限注解负责限制具体业务动作。 */
+/**
+ * {@code @Configuration} 让 Spring 加载这里的安全配置。过滤器先从会话识别当前用户，{@code @EnableMethodSecurity} 再让控制器的 {@code @PreAuthorize}
+ * 权限检查生效。
+ */
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfig {
@@ -87,7 +90,7 @@ public class SecurityConfig {
                                                     ticket.id(),
                                                     ticket.version());
                                     if (row != null) {
-                                        // 把数据库中的权限代码转换为 Spring Security 权限，供方法上的 @PreAuthorize 检查。
+                                        // 把数据库中的权限代码转换为 Spring Security 权限，供方法上的 {@code @PreAuthorize} 检查。
                                         var actor = Actor.from(row);
                                         var auth =
                                                 UsernamePasswordAuthenticationToken.authenticated(

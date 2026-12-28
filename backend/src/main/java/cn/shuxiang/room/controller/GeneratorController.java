@@ -9,14 +9,15 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.io.*;
-import java.util.*;
-import java.util.regex.*;
-import java.util.zip.*;
+import java.io.IOException;
+import java.util.Map;
 
-/** 根据字段定义生成可审查的 Spring 接口、Vue 页面和建表脚本。下载操作不修改运行中的源码或表结构。 */
+/** 根据字段配置生成 Spring 接口、Vue 页面和建表脚本。类上的 {@code @PreAuthorize} 同时限制预览和下载。下载 ZIP 不会自动建表，也不会改动正在运行的项目。 */
 @RestController
 @RequestMapping("/api/generator")
 @PreAuthorize("hasAuthority('code.generate')")

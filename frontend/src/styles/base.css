@@ -3,7 +3,6 @@
   --ink: #21362f;
   --text: #31453f;
   --muted: #77847f;
-  --soft: #99a6a1;
   --line: #e5ebe7;
   --canvas: #f5f7f5;
   --primary: #196b51;
@@ -177,17 +176,10 @@ svg.lucide {
   flex: 1;
   min-width: 0;
 }
-.align-end {
-  justify-content: flex-end;
-}
-.w-full {
-  width: 100%;
-}
 .btn,
 .icon-btn,
 .link,
-.page,
-.pill {
+.page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -645,10 +637,6 @@ td .wrap-text {
   color: #6d7a74;
   background: #eff2f0;
 }
-.purple {
-  color: #7965ad;
-  background: #f2effb;
-}
 
 /* 分页条和当前页状态。 */
 .pager {
@@ -887,9 +875,6 @@ body.modal-open {
   .form-grid {
     grid-template-columns: 1fr;
     gap: 13px;
-  }
-  .form-grid.mobile-pair {
-    grid-template-columns: 1fr 1fr;
   }
   .pager {
     padding: 12px 13px;

@@ -15,34 +15,58 @@ class EntityMappingTest extends ApiSupport {
     @Test
     void allEntitiesMatchMigratedColumns() {
         check(RoomSettings.class, "room_settings");
-        check(AppRole.class, "app_role");
         check(Member.class, "member");
-        check(AppUser.class, "app_user");
-        check(AuditLog.class, "audit_log");
         check(Book.class, "book");
         check(Copy.class, "copy");
         check(Loan.class, "loan");
         check(ReadingEvent.class, "reading_event");
         check(Signup.class, "signup");
-        check(FlowTemplate.class, "flow_template");
-        check(FormDef.class, "form_def");
-        check(FormEntry.class, "form_entry");
-        check(FlowInstance.class, "flow_instance");
-        check(FlowHistory.class, "flow_history");
-        check(InstallInfo.class, "install_info");
+    }
+
+    /** 这些表由联查或局部字段查询读取。直接检查列名，不为测试单独建实体。 */
+    @Test
+    void projectionsKeepExpectedColumns() {
+        checkColumns("app_role", "code label permissions built_in rev");
+        checkColumns(
+                "app_user",
+                "id username display_name password_hash role_code member_id active auth_version"
+                    + " created_at");
+        checkColumns("audit_log", "id actor_id actor_name operation target created_at");
+        checkColumns(
+                "flow_history",
+                "id instance_id step_no node_name action actor_id comment_text created_at");
+        checkColumns(
+                "flow_instance",
+                "id template_id template_rev flow_name title purpose object_id nodes step_no"
+                    + " assigned_role state initiator_id created_at finished_at payload"
+                    + " allow_self");
+        checkColumns("flow_template", "id name purpose nodes enabled rev");
+        checkColumns(
+                "form_def", "id name description fields_json flow_id published rev updated_at");
+        checkColumns(
+                "form_entry",
+                "id form_id form_name form_rev fields_json answers_json state creator_id"
+                    + " created_at");
+        checkColumns("install_info", "id demo installed_at");
+    }
+
+    private void checkColumns(String table, String expected) {
+        assertThat(columnsOf(table)).as(table).containsExactlyInAnyOrder(expected.split(" "));
+    }
+
+    private Set<String> columnsOf(String table) {
+        return db
+                .rows(
+                        "select column_name from information_schema.columns where"
+                                + " table_schema=current_schema and table_name=?",
+                        table)
+                .stream()
+                .map(r -> r.str("columnName"))
+                .collect(Collectors.toSet());
     }
 
     private <T> void check(Class<T> type, String table) {
-        // 表名来自本测试固定清单，外部参数不能指定表名。
-        Set<String> columns =
-                db
-                        .rows(
-                                "select column_name from information_schema.columns where"
-                                    + " table_schema=current_schema and table_name=?",
-                                table)
-                        .stream()
-                        .map(r -> r.str("columnName"))
-                        .collect(Collectors.toSet());
+        // 表名来自本测试固定清单。对实体还要实际读取一行，验证 JDBC 类型转换。
         var fields =
                 Arrays.stream(type.getRecordComponents())
                         .map(
@@ -51,7 +75,7 @@ class EntityMappingTest extends ApiSupport {
                                                 .replaceAll("([A-Z])", "_$1")
                                                 .toLowerCase(java.util.Locale.ROOT))
                         .toList();
-        assertThat(fields).as(table).containsExactlyInAnyOrderElementsOf(columns);
+        assertThat(fields).as(table).containsExactlyInAnyOrderElementsOf(columnsOf(table));
         if (db.count("select count(*) from " + table) > 0)
             assertThat(db.entity(type, "select * from " + table + " limit 1")).isInstanceOf(type);
     }
