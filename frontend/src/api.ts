@@ -83,7 +83,12 @@ type Result<T> =
 
 export async function api<T = void>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await request(path, method, body)
-  const result: Result<T> = await res.json()
+  // 后端重启前，旧版接口可能直接返回业务数据或空正文。
+  const text = await res.text()
+  if (!text) return undefined as T
+  const payload = JSON.parse(text)
+  if (payload?.status !== 'success' && payload?.status !== 'error') return payload as T
+  const result: Result<T> = payload
   if (result.status !== 'success' || result.code !== 200)
     throw new Error(result.message || '操作失败，请重试')
   return result.data
