@@ -1,19 +1,18 @@
 package cn.shuxiang.room.mapper;
 
-import cn.shuxiang.room.common.GeneratedId;
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.entity.FlowTemplate;
 
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
 /** 审批模板和申请查询的数据库映射。参数按名称绑定，由编译器保留方法参数名。 */
-public interface FlowMapper {
+public interface FlowMapper extends BaseMapper<FlowTemplate> {
     String SUMMARY =
             """
 select f.id,f.title,f.template_id,f.template_rev,f.flow_name,f.purpose,f.object_id,
@@ -23,49 +22,13 @@ from flow_instance f join app_user u on u.id=f.initiator_id
 left join app_role r on f.assigned_role=r.code
 """;
 
-    /** 按权限列出流程模板。 */
-    @Select(
-            """
-            select * from flow_template where (#{all}=true or enabled=true) order by id
-            """)
-    List<Row> templates(boolean all);
-
-    /** 查询审批角色。 */
-    @Select(
-            """
-            select code,label,permissions from app_role order by code
-            """)
-    List<Row> reviewRoles();
-
-    /** 新建模板。 */
-    @Insert(
-            """
-insert into flow_template(name,purpose,nodes,enabled) values(#{name},#{purpose},#{nodes},#{enabled})
-""")
-    @Options(useGeneratedKeys = true, keyColumn = "id", keyProperty = "key.id")
-    int addTemplate(GeneratedId key, String name, String purpose, String nodes, boolean enabled);
-
-    /** 编辑前锁定模板。 */
-    @Select(
-            """
-            select id from flow_template where id=#{id} for update
-            """)
-    Row lockTemplate(long id);
-
-    /** 统计引用模板的已发布表单。 */
-    @Select(
-            """
-            select count(*) from form_def where flow_id=#{id} and published=true
-            """)
-    long publishedForms(long id);
-
-    /** 按版本修改模板。 */
-    @Update(
-            """
-update flow_template set name=#{name},nodes=#{nodes},enabled=#{enabled},rev=rev+1 where id=#{id} and rev=#{rev} and purpose=#{purpose}
-""")
-    int editTemplate(
-            String name, String nodes, boolean enabled, long id, Integer rev, String purpose);
+    /** 加锁后再检查模板，以免编辑与送审同时发生。 */
+    default FlowTemplate lockTemplate(long id) {
+        return selectOne(
+                Wrappers.<FlowTemplate>lambdaQuery()
+                        .eq(FlowTemplate::getId, id)
+                        .last("FOR UPDATE"));
+    }
 
     /** 根据视图和当前身份筛选审批记录。 */
     @Select(
@@ -99,20 +62,6 @@ left join app_role r on f.assigned_role=r.code
                        where f.id=#{id}
                       """)
     Row summary(long id);
-
-    /** 判断本人是否办理过此申请。 */
-    @Select(
-            """
-            select count(*) from flow_history where instance_id=#{id} and actor_id=#{actorId}
-            """)
-    long participated(long id, long actorId);
-
-    /** 查询提交时的业务快照。 */
-    @Select(
-            """
-            select payload from flow_instance where id=#{id}
-            """)
-    Row payload(long id);
 
     /** 按顺序查看审核记录。 */
     @Select(

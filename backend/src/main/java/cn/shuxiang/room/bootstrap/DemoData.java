@@ -1,5 +1,7 @@
 package cn.shuxiang.room.bootstrap;
 
+import cn.shuxiang.room.mapper.AppRoleMapper;
+import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngineService;
 
@@ -11,10 +13,16 @@ import java.util.*;
 /** 仅在首次创建演示库时生成虚构书目、读者、借阅与活动。日期以安装日为基准，之后不会每天重置。 */
 @Component
 class DemoData {
+    private final AuthMapper users;
+    private final AppRoleMapper roles;
+
     private final SeedStore db;
     private final FlowEngineService engine;
 
-    DemoData(SeedStore db, FlowEngineService engine) {
+    DemoData(AuthMapper users, AppRoleMapper roles, SeedStore db, FlowEngineService engine) {
+        this.users = users;
+        this.roles = roles;
+
         this.db = db;
         this.engine = engine;
     }
@@ -156,7 +164,8 @@ values(?,?,?,?,?,?,?,?)
             }
         }
 
-        var staff = Actor.from(db.one(Actor.QUERY + " and u.id=?", librarian));
+        var user = users.selectById(librarian);
+        var staff = Actor.from(user, roles.selectById(user.getRoleCode()));
         for (int i = 3; i >= 1; i--) {
             event(
                     "乡村读书会 · 第 " + (8 - i) + " 期",

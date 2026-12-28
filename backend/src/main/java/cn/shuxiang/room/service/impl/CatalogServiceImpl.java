@@ -8,10 +8,12 @@ import cn.shuxiang.room.dto.catalog.AddCopiesRequest;
 import cn.shuxiang.room.dto.catalog.BookRequest;
 import cn.shuxiang.room.dto.catalog.CopyStateRequest;
 import cn.shuxiang.room.dto.catalog.MemberRequest;
+import cn.shuxiang.room.entity.AppUser;
 import cn.shuxiang.room.entity.Book;
 import cn.shuxiang.room.entity.Copy;
 import cn.shuxiang.room.entity.Member;
 import cn.shuxiang.room.exception.Problem;
+import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.mapper.BookMapper;
 import cn.shuxiang.room.mapper.CopyMapper;
 import cn.shuxiang.room.mapper.MemberMapper;
@@ -28,16 +30,21 @@ import java.util.*;
 /** 书目、复本及读者档案管理。由 CatalogController 传入已校验的参数。 */
 @Service
 public class CatalogServiceImpl implements CatalogService {
+    private final AuthMapper users;
+
     private final BookMapper bookMapper;
     private final CopyMapper copyMapper;
     private final MemberMapper memberMapper;
     private final RoomSupport db;
 
     public CatalogServiceImpl(
+            AuthMapper users,
             BookMapper bookMapper,
             CopyMapper copyMapper,
             MemberMapper memberMapper,
             RoomSupport db) {
+        this.users = users;
+
         this.bookMapper = bookMapper;
         this.copyMapper = copyMapper;
         this.memberMapper = memberMapper;
@@ -167,7 +174,12 @@ public class CatalogServiceImpl implements CatalogService {
         reader.setId(id);
         reader.setRev(m.rev());
         Problem.changed(memberMapper.edit(reader));
-        if (!m.active()) memberMapper.invalidateSessions(id);
+        // 停用借阅证时同步作废关联账号的旧会话。
+        if (!m.active())
+            users.update(
+                    Wrappers.<AppUser>lambdaUpdate()
+                            .setIncrBy(AppUser::getAuthVersion, 1)
+                            .eq(AppUser::getMemberId, id));
         db.audit(actor, "编辑读者", m.cardNo());
         return Problem.require(memberMapper.detail(id, db.today()));
     }

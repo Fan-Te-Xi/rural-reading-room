@@ -22,6 +22,9 @@ public interface AuthService {
     /** 按来源地址和用户名限制尝试次数。校验通过后替换旧会话，保存账号编号与凭据版本。 */
     Actor login(LoginRequest data, HttpServletRequest request);
 
+    /** 根据会话中的账号编号和凭据版本重新核对身份。 */
+    Actor restore(long id, long version);
+
     /** 使当前会话立即失效，并在操作日志中记下退出动作。 */
     void logout(Actor actor, HttpServletRequest request);
 

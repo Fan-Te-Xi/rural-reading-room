@@ -30,35 +30,18 @@ class EntityMappingTest extends ApiSupport {
         check(Signup.class, "signup");
     }
 
-    /** 这些表由联查或局部字段查询读取。直接检查列名，不为测试单独建实体。 */
+    /** 账号、表单、流程和配置也要用真实的 MyBatis-Plus 映射查询。 */
     @Test
-    void projectionsKeepExpectedColumns() {
-        checkColumns("app_role", "code label permissions built_in rev");
-        checkColumns(
-                "app_user",
-                "id username display_name password_hash role_code member_id active auth_version"
-                        + " created_at");
-        checkColumns("audit_log", "id actor_id actor_name operation target created_at");
-        checkColumns(
-                "flow_history",
-                "id instance_id step_no node_name action actor_id comment_text created_at");
-        checkColumns(
-                "flow_instance",
-                "id template_id template_rev flow_name title purpose object_id nodes step_no"
-                        + " assigned_role state initiator_id created_at finished_at payload"
-                        + " allow_self");
-        checkColumns("flow_template", "id name purpose nodes enabled rev");
-        checkColumns(
-                "form_def", "id name description fields_json flow_id published rev updated_at");
-        checkColumns(
-                "form_entry",
-                "id form_id form_name form_rev fields_json answers_json state creator_id"
-                        + " created_at");
-        checkColumns("install_info", "id demo installed_at");
-    }
-
-    private void checkColumns(String table, String expected) {
-        assertThat(columnsOf(table)).as(table).containsExactlyInAnyOrder(expected.split(" "));
+    void platformEntitiesMatchMigratedColumns() {
+        check(AppRole.class, "app_role");
+        check(AppUser.class, "app_user");
+        check(AuditLog.class, "audit_log");
+        check(FlowHistory.class, "flow_history");
+        check(FlowInstance.class, "flow_instance");
+        check(FlowTemplate.class, "flow_template");
+        check(FormDef.class, "form_def");
+        check(FormEntry.class, "form_entry");
+        check(InstallInfo.class, "install_info");
     }
 
     private Set<String> columnsOf(String table) {
@@ -83,16 +66,18 @@ class EntityMappingTest extends ApiSupport {
                                                 .toLowerCase(java.util.Locale.ROOT))
                         .toList();
         assertThat(fields).as(table).containsExactlyInAnyOrderElementsOf(columnsOf(table));
-        if (db.count("select count(*) from " + table) > 0) {
-            assertThat(type.getAnnotation(TableName.class).value()).isEqualTo(table);
-            var mapper =
-                    (BaseMapper<?>)
-                            context.getBean(
-                                    java.beans.Introspector.decapitalize(type.getSimpleName())
-                                            + "Mapper");
-            long id = db.count("select min(id) from " + table);
-            assertThat(mapper.selectById(id)).isInstanceOf(type);
-        }
+        assertThat(type.getAnnotation(TableName.class).value()).isEqualTo(table);
+        var mapper =
+                (BaseMapper<?>)
+                        context.getBeanProvider(
+                                        org.springframework.core.ResolvableType
+                                                .forClassWithGenerics(BaseMapper.class, type))
+                                .getObject();
+        var rows = mapper.selectList(null);
+        assertThat(rows).hasSize((int) db.count("select count(*) from " + table));
+        assertThat(rows).allSatisfy(row -> assertThat(row).isInstanceOf(type));
+        if (type == AppUser.class)
+            rows.forEach(row -> assertThat(((AppUser) row).getPasswordHash()).isNull());
     }
 
     @Test

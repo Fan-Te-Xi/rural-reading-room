@@ -220,6 +220,40 @@ class BusinessTest extends ApiSupport {
                 .isEqualTo("绿");
     }
 
+    /** 改密后，其他浏览器的旧会话和原密码都应失效。 */
+    @Test
+    void passwordUpdateInvalidatesOtherSessions() throws Exception {
+        var first = login("librarian");
+        var other = login("librarian");
+        String next = "Library-test-2026";
+        call(first, post("/api/auth/password"), Map.of("current", "qh110", "next", next), 200);
+        call(other, get("/api/books"), null, 401);
+        call(
+                null,
+                post("/api/auth/login"),
+                Map.of("username", "librarian", "password", "qh110"),
+                401);
+        var actor =
+                call(
+                        null,
+                        post("/api/auth/login"),
+                        Map.of("username", "librarian", "password", next),
+                        200);
+        assertThat(actor.path("username").asText()).isEqualTo("librarian");
+        assertThat(actor.has("passwordHash")).isFalse();
+    }
+
+    /** 借阅证一旦停用，旧会话和重新登录都无法继续访问读者数据。 */
+    @Test
+    void disabledMemberCannotSignInOrRestoreSession() throws Exception {
+        var reader = login("reader");
+        db.update(
+                "update member set active=false where id=(select member_id from app_user where"
+                    + " username='reader')");
+        call(reader, get("/api/inbox"), null, 401);
+        call(null, post("/api/auth/login"), Map.of("username", "reader", "password", "qh110"), 401);
+    }
+
     /** 保留旧会话后停用账号，验证下一次请求就会失去访问权。 */
     @Test
     void revokingAccountInvalidatesExistingSession() throws Exception {

@@ -4,11 +4,10 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Member;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDate;
 
@@ -37,22 +36,33 @@ order by m.id desc
     Row detail(long id, LocalDate today);
 
     /** 先锁证再数借单，避免同一个人同时在两个窗口突破借阅上限。 */
-    @Select("select * from member where card_no=#{cardNo} for update")
-    Member lockMember(@Param("cardNo") String cardNo);
+    default Member lockMember(String cardNo) {
+        return selectOne(
+                Wrappers.<Member>lambdaQuery().eq(Member::getCardNo, cardNo).last("FOR UPDATE"));
+    }
 
     /** 报名时锁定借阅证，避免同时停用。 */
-    @Select("select active from member where id=#{id} for update")
-    Boolean lockActive(long id);
+    default Boolean lockActive(long id) {
+        Member reader =
+                selectOne(
+                        Wrappers.<Member>lambdaQuery()
+                                .select(Member::getActive)
+                                .eq(Member::getId, id)
+                                .last("FOR UPDATE"));
+        return reader == null ? null : reader.getActive();
+    }
 
     /** 修改证号不影响历史借单，借单仍然指向原来的 member_id。 */
-    @Update(
-            """
-            update member set name=#{name},card_no=#{cardNo},phone=#{phone},village=#{village},
-            active=#{active},rev=rev+1 where id=#{id} and rev=#{rev}
-            """)
-    int edit(Member member);
-
-    /** 停用借阅证时同步作废关联账号的旧会话。 */
-    @Update("update app_user set auth_version=auth_version+1 where member_id=#{memberId}")
-    int invalidateSessions(long memberId);
+    default int edit(Member member) {
+        return update(
+                Wrappers.<Member>lambdaUpdate()
+                        .set(Member::getName, member.getName())
+                        .set(Member::getCardNo, member.getCardNo())
+                        .set(Member::getPhone, member.getPhone())
+                        .set(Member::getVillage, member.getVillage())
+                        .set(Member::getActive, member.getActive())
+                        .setIncrBy(Member::getRev, 1)
+                        .eq(Member::getId, member.getId())
+                        .eq(Member::getRev, member.getRev()));
+    }
 }

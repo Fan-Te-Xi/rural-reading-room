@@ -11,8 +11,13 @@ import java.util.List;
 public record PageResult(List<Row> items, long total, int page, int size) {
     /** 校验分页参数并保留完整的计数条件，避免联查时算错总数。 */
     public static Page<Row> request(int page, int size) {
+        return typedRequest(page, size);
+    }
+
+    /** 实体分页和联查分页使用相同的参数限制。 */
+    public static <T> Page<T> typedRequest(int page, int size) {
         Problem.check(page > 0 && page <= 1_000_000 && size > 0 && size <= 100, "分页参数有误");
-        var query = new Page<Row>(page, size);
+        var query = new Page<T>(page, size);
         query.setOptimizeCountSql(false);
         return query;
     }

@@ -63,16 +63,14 @@ public class EventServiceImpl implements EventService {
                                 db.now()));
         if (actor.memberId() != null) {
             var mineRows = signupMapper.forReader(actor.memberId());
-            Map<Long, Row> byEvent = new HashMap<>();
-            mineRows.forEach(row -> byEvent.put(row.num("eventId"), row));
+            Map<Long, Signup> byEvent = new HashMap<>();
+            mineRows.forEach(row -> byEvent.put(row.getEventId(), row));
             result.items()
                     .forEach(
                             row -> {
-                                Row signup = byEvent.get(row.id());
+                                Signup signup = byEvent.get(row.id());
                                 row.put("signed", signup != null);
-                                row.put(
-                                        "checked",
-                                        signup != null && signup.get("checkedAt") != null);
+                                row.put("checked", signup != null && signup.getCheckedAt() != null);
                             });
         }
         return result;

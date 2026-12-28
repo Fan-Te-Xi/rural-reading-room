@@ -1,10 +1,10 @@
 package cn.shuxiang.room.service;
 
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
+import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
@@ -12,10 +12,10 @@ import java.util.*;
 /** 系统管理业务接口。 */
 public interface AdminService {
     /** 读取唯一的书屋设置。前端用它预览应还日，借出时后端会再读一次。 */
-    Row settings();
+    RoomSettings settings();
 
     /** 按版本号更新借阅规则。规则只参与后续操作，已有借阅单的应还日期保留。 */
-    Row updateSettings(Actor actor, SettingsRequest input);
+    RoomSettings updateSettings(Actor actor, SettingsRequest input);
 
     /** 返回角色、可分配权限及其依赖关系，供前端绘制角色编辑表单。 */
     Map<String, Object> roles();

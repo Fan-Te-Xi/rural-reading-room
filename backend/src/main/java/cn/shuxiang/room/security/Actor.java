@@ -1,6 +1,7 @@
 package cn.shuxiang.room.security;
 
-import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.entity.AppRole;
+import cn.shuxiang.room.entity.AppUser;
 import cn.shuxiang.room.exception.Problem;
 
 import java.util.*;
@@ -14,25 +15,16 @@ public record Actor(
         String roleLabel,
         Long memberId,
         Set<String> permissions) {
-    public static final String QUERY =
-            """
-            select u.id,u.username,u.display_name,u.role_code,u.member_id,u.auth_version,
-                   r.label as role_label,r.permissions
-            from app_user u join app_role r on r.code=u.role_code
-            left join member m on m.id=u.member_id
-            where u.active=true and (u.member_id is null or m.active=true)
-            """;
-
-    /** 将账号与角色的联查结果映射为当前用户，把逗号分隔的权限代码还原为集合。 */
-    public static Actor from(Row r) {
+    /** 将账号和角色组合成登录身份，只向前端提供必要的字段。 */
+    public static Actor from(AppUser user, AppRole role) {
         return new Actor(
-                r.id(),
-                r.str("username"),
-                r.str("displayName"),
-                r.str("roleCode"),
-                r.str("roleLabel"),
-                r.optionalId("memberId"),
-                Set.copyOf(Arrays.asList(r.str("permissions").split(","))));
+                user.getId(),
+                user.getUsername(),
+                user.getDisplayName(),
+                role.getCode(),
+                role.getLabel(),
+                user.getMemberId(),
+                Set.copyOf(Arrays.asList(role.getPermissions().split(","))));
     }
 
     /** 判断当前账号是否具有指定操作权限，例如 loan.edit 表示可以办理借还。 */

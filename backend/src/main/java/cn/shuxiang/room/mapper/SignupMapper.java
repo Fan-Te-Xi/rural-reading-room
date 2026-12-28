@@ -4,10 +4,9 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Signup;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
-import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -16,20 +15,31 @@ import java.util.List;
 public interface SignupMapper extends BaseMapper<Signup> {
 
     /** 只撤销未签到的报名。 */
-    @Delete(
-            "delete from signup where event_id=#{id} and member_id=#{memberId} and checked_at is"
-                    + " null")
-    int cancelSignup(long id, long memberId);
+    default int cancelSignup(long id, long memberId) {
+        return delete(
+                Wrappers.<Signup>lambdaQuery()
+                        .eq(Signup::getEventId, id)
+                        .eq(Signup::getMemberId, memberId)
+                        .isNull(Signup::getCheckedAt));
+    }
 
     /** 重复点击时不能覆盖首次签到时间。 */
-    @Update(
-            "update signup set checked_at=#{now} where event_id=#{id} and member_id=#{memberId} and"
-                    + " checked_at is null")
-    int checkIn(long id, long memberId, LocalDateTime now);
+    default int checkIn(long id, long memberId, LocalDateTime now) {
+        return update(
+                Wrappers.<Signup>lambdaUpdate()
+                        .set(Signup::getCheckedAt, now)
+                        .eq(Signup::getEventId, id)
+                        .eq(Signup::getMemberId, memberId)
+                        .isNull(Signup::getCheckedAt));
+    }
 
     /** 读者端只查自己的报名。 */
-    @Select("select event_id,checked_at from signup where member_id=#{memberId}")
-    List<Row> forReader(long memberId);
+    default List<Signup> forReader(long memberId) {
+        return selectList(
+                Wrappers.<Signup>lambdaQuery()
+                        .select(Signup::getEventId, Signup::getCheckedAt)
+                        .eq(Signup::getMemberId, memberId));
+    }
 
     /** 现场签到和导出需要同时显示姓名与证号。 */
     @Select(
@@ -40,6 +50,10 @@ public interface SignupMapper extends BaseMapper<Signup> {
     List<Row> signups(long id);
 
     /** 判断是否已有到场读者。 */
-    @Select("select count(*) from signup where event_id=#{id} and checked_at is not null")
-    long attendedCount(long id);
+    default long attendedCount(long id) {
+        return selectCount(
+                Wrappers.<Signup>lambdaQuery()
+                        .eq(Signup::getEventId, id)
+                        .isNotNull(Signup::getCheckedAt));
+    }
 }

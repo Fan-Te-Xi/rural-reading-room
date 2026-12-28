@@ -26,6 +26,7 @@ public class GeneratorServiceImpl implements GeneratorService {
     private final String serviceTemplate;
     private final String serviceImplTemplate;
     private final String mapperTemplate;
+    private final String entityTemplate;
     private final String page;
     private static final java.util.regex.Pattern SLOT =
             java.util.regex.Pattern.compile("@@([a-z]+)@@");
@@ -36,6 +37,7 @@ public class GeneratorServiceImpl implements GeneratorService {
         serviceTemplate = template("service");
         serviceImplTemplate = template("service-impl");
         mapperTemplate = template("mapper");
+        entityTemplate = template("entity");
         page = template("page");
     }
 
@@ -51,7 +53,7 @@ public class GeneratorServiceImpl implements GeneratorService {
                 .replaceAll(match -> Matcher.quoteReplacement(slots.get(match.group(1))));
     }
 
-    /** 按路径返回控制器、服务接口及实现、映射接口、页面、建表脚本和接入说明。 */
+    /** 按路径返回控制器、服务接口及实现、实体、映射接口、页面、建表脚本和接入说明。 */
     @Override
     public Map<String, String> preview(GenerateRequest spec) {
         var fields = FormSchema.validate(spec.fields());
@@ -63,9 +65,10 @@ public class GeneratorServiceImpl implements GeneratorService {
                         .map(s -> Character.toUpperCase(s.charAt(0)) + s.substring(1))
                         .reduce("", String::concat);
         String table = "ext_" + name;
-        var columns = new StringJoiner(",");
-        var updates = new StringJoiner(",");
-        var placeholders = new StringJoiner(",");
+        var properties = new StringJoiner("\n");
+        var methods = new StringJoiner("\n");
+        var assigns = new StringJoiner("\n");
+        var updates = new StringJoiner("\n");
         var ddl =
                 new StringBuilder(
                         "-- 请通过 Flyway 在书屋应用架构创建此表，rev 用于防止并发覆盖。\nCREATE TABLE "
@@ -93,15 +96,49 @@ public class GeneratorServiceImpl implements GeneratorService {
                     .append(type)
                     .append(f.required() ? " NOT NULL" : "")
                     .append(",\n");
-            columns.add(column);
-            updates.add(column + "=#{values[" + index + "]}");
-            placeholders.add("#{values[" + index++ + "]}");
+            String javaType =
+                    switch (f.type()) {
+                        case "integer" -> "Long";
+                        case "decimal" -> "java.math.BigDecimal";
+                        case "date" -> "java.time.LocalDate";
+                        case "checkbox" -> "Boolean";
+                        default -> "String";
+                    };
+            String suffix = "V" + alias.substring(1);
+            properties.add(
+                    "    @TableField(\""
+                            + column
+                            + "\")\n    private "
+                            + javaType
+                            + " "
+                            + alias
+                            + ";");
+            methods.add(
+                    "    public " + javaType + " get" + suffix + "() { return " + alias + "; }");
+            methods.add(
+                    "    public void set"
+                            + suffix
+                            + "("
+                            + javaType
+                            + " value) { this."
+                            + alias
+                            + " = value; }");
+            assigns.add(
+                    "        item.set"
+                            + suffix
+                            + "(("
+                            + javaType
+                            + ") values.get("
+                            + index
+                            + "));");
+            updates.add("        change.set(\"" + column + "\", values.get(" + index + "));");
             reads.add(
                     "            answers.put(\""
                             + f.key()
-                            + "\", Objects.toString(row.remove(\""
-                            + alias
-                            + "\"), \"\"));");
+                            + "\", Objects.toString(item.get"
+                            + suffix
+                            + "(), \"\"));");
+            index++;
         }
         // 扩展表统一保留创建账号、时间和并发修改版本，便于追溯与识别旧请求。
         ddl.append(
@@ -116,10 +153,11 @@ public class GeneratorServiceImpl implements GeneratorService {
         slots.put("class", className);
         slots.put("module", name);
         slots.put("table", table);
-        slots.put("columns", columns.toString());
+        slots.put("properties", properties.toString());
+        slots.put("methods", methods.toString());
         slots.put("update", updates.toString());
         slots.put("read", reads.toString());
-        slots.put("placeholders", placeholders.toString());
+        slots.put("assign", assigns.toString());
         slots.put("fields", db.encode(db.encode(fields)));
         slots.put("title", db.encode(spec.title()));
         var files = new LinkedHashMap<String, String>();
@@ -131,6 +169,9 @@ public class GeneratorServiceImpl implements GeneratorService {
         files.put(
                 root + "generated/service/impl/" + className + "ServiceImpl.java",
                 fill(serviceImplTemplate, slots));
+        files.put(
+                root + "generated/entity/" + className + "Entity.java",
+                fill(entityTemplate, slots));
         files.put(
                 root + "mapper/generated/" + className + "Mapper.java",
                 fill(mapperTemplate, slots));

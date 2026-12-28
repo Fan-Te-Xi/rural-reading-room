@@ -1,6 +1,5 @@
 package cn.shuxiang.room.service;
 
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.security.Actor;
 
@@ -22,7 +21,8 @@ public interface FlowEngineService {
             Object payload);
 
     /** 判断当前用户能否审批这个步骤。 */
-    boolean canReview(Actor actor, Row flow, FlowNodeDTO node);
+    boolean canReview(
+            Actor actor, String assignedRole, long initiatorId, String state, FlowNodeDTO node);
 
     /** 核对当前节点后处理同意、驳回或撤回操作。 */
     void decide(Actor actor, long id, int expectedStep, String action, String comment);

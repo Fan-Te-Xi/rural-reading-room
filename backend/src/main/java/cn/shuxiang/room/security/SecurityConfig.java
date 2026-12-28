@@ -1,8 +1,7 @@
 package cn.shuxiang.room.security;
 
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.Result;
-import cn.shuxiang.room.mapper.AuthMapper;
+import cn.shuxiang.room.service.AuthService;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -49,7 +48,7 @@ public class SecurityConfig {
 
     /** 明确公开页面与接口，保留 CSRF 防护。每次请求恢复当前身份，失效的凭据不再授予任何权限。 */
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http, AuthMapper authMapper) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, AuthService authService) throws Exception {
         return http.authorizeHttpRequests(
                         registry ->
                                 registry.requestMatchers(
@@ -92,11 +91,12 @@ public class SecurityConfig {
                                 if (session != null
                                         && session.getAttribute(AUTH) instanceof Ticket ticket) {
                                     // 每次请求都核对账号状态、凭据版本和最新角色权限，账号被停用后旧会话也无法再访问。
-                                    Row row = authMapper.session(ticket.id(), ticket.version());
-                                    if (row != null) {
+                                    Actor actor =
+                                            authService.restore(ticket.id(), ticket.version());
+                                    if (actor != null) {
                                         // 把数据库中的权限代码转换为 Spring Security 权限，供方法上的 {@code
                                         // @PreAuthorize} 检查。
-                                        var actor = Actor.from(row);
+
                                         var auth =
                                                 UsernamePasswordAuthenticationToken.authenticated(
                                                         actor,

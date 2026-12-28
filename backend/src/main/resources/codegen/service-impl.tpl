@@ -1,7 +1,8 @@
 package cn.shuxiang.room.generated.service.impl;
 
 import cn.shuxiang.room.common.FormSchema;
-import cn.shuxiang.room.common.GeneratedId;
+import cn.shuxiang.room.generated.entity.@@class@@Entity;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import cn.shuxiang.room.common.GeneratedValues;
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.common.Row;
@@ -39,37 +40,52 @@ public class @@class@@ServiceImpl implements @@class@@Service {
 
     @Override
     public PageResult list(int page, int size) {
-        var result = PageResult.from(mapper.list(PageResult.request(page, size)));
-        for (Row row : result.items()) {
+        var result = mapper.selectPage(PageResult.<@@class@@Entity>typedRequest(page, size),
+                Wrappers.<@@class@@Entity>query().orderByDesc("id"));
+        var rows = new java.util.ArrayList<Row>();
+        for (@@class@@Entity item : result.getRecords()) {
+            Row row = new Row();
+            row.put("id", item.getId());
+            row.put("rev", item.getRev());
+            row.put("creatorId", item.getCreatorId());
+            row.put("createdAt", item.getCreatedAt());
+            rows.add(row);
             var answers = new LinkedHashMap<String, String>();
 @@read@@
             row.put("answers", answers);
         }
-        return result;
+        return new PageResult(rows, result.getTotal(), page, size);
     }
 
     @Override
     @Transactional
     public Map<String, Long> add(GeneratedRecordRequest input, Actor actor) {
-        var key = new GeneratedId();
+        var item = new @@class@@Entity();
         var values = GeneratedValues.bind(fields, input.answers());
-        Problem.changed(mapper.add(key, values, actor.id(), db.now()));
-        db.audit(actor, "新增记录", TITLE + " #" + key.getId());
-        return Map.of("id", key.getId());
+        item.setCreatorId(actor.id());
+        item.setCreatedAt(db.now());
+@@assign@@
+        Problem.changed(mapper.insert(item));
+        db.audit(actor, "新增记录", TITLE + " #" + item.getId());
+        return Map.of("id", item.getId());
     }
 
     @Override
     @Transactional
     public void update(long id, GeneratedRecordRequest input, Actor actor) {
         var values = GeneratedValues.bind(fields, input.answers());
-        Problem.changed(mapper.edit(values, id, input.rev()));
+        // 条件中包含版本号，避免覆盖他人刚提交的修改。
+        var change = Wrappers.<@@class@@Entity>update().eq("id", id).eq("rev", input.rev());
+@@update@@
+        change.set("rev", input.rev() + 1);
+        Problem.changed(mapper.update(change));
         db.audit(actor, "修改记录", TITLE + " #" + id);
     }
 
     @Override
     @Transactional
     public void delete(long id, int rev, Actor actor) {
-        Problem.changed(mapper.remove(id, rev));
+        Problem.changed(mapper.delete(Wrappers.<@@class@@Entity>query().eq("id", id).eq("rev", rev)));
         db.audit(actor, "删除记录", TITLE + " #" + id);
     }
 }

@@ -1,5 +1,7 @@
 package cn.shuxiang.room.common;
 
+import cn.shuxiang.room.entity.AuditLog;
+import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.AuditMapper;
 import cn.shuxiang.room.mapper.RoomSettingsMapper;
@@ -65,8 +67,8 @@ public class RoomSupport {
     }
 
     /** 读取 id 固定为 1 的单条书屋规则。 */
-    public Row settings() {
-        return Problem.require(settingsMapper.settings());
+    public RoomSettings settings() {
+        return Problem.require(settingsMapper.selectById(1));
     }
 
     /** 将字段定义、节点或答案序列化为 JSON 文本，写入快照列。 */
@@ -99,8 +101,12 @@ public class RoomSupport {
 
     /** 审计与业务写入共用当前事务，出现异常时一起回滚。 */
     public void audit(Actor user, String action, Object target) {
-        Problem.changed(
-                auditMapper.append(
-                        user.id(), user.displayName(), action, target.toString(), now()));
+        AuditLog log = new AuditLog();
+        log.setActorId(user.id());
+        log.setActorName(user.displayName());
+        log.setOperation(action);
+        log.setTarget(target.toString());
+        log.setCreatedAt(now());
+        Problem.changed(auditMapper.insert(log));
     }
 }

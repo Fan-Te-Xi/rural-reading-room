@@ -29,6 +29,7 @@ import javax.tools.ToolProvider;
 class GeneratorTest extends ApiSupport {
     @TempDir Path dir;
     @Autowired RoomSupport support;
+    @Autowired cn.shuxiang.room.service.AuthService auth;
     @Autowired SqlSession sessionTemplate;
 
     Map<String, Object> spec(String module, String key) {
@@ -79,7 +80,7 @@ class GeneratorTest extends ApiSupport {
         }
         String root = "backend/src/main/java/cn/shuxiang/room/generated/";
         assertThat(files)
-                .hasSize(7)
+                .hasSize(8)
                 .containsKeys(
                         root + "service/TestDonationsService.java",
                         root + "service/impl/TestDonationsServiceImpl.java");
@@ -106,6 +107,7 @@ class GeneratorTest extends ApiSupport {
                                 "-d",
                                 dir.toString(),
                                 source.toString(),
+                                dir.resolve("TestDonationsEntity.java").toString(),
                                 dir.resolve("TestDonationsService.java").toString(),
                                 dir.resolve("TestDonationsServiceImpl.java").toString(),
                                 dir.resolve("TestDonationsMapper.java").toString()))
@@ -133,7 +135,8 @@ class GeneratorTest extends ApiSupport {
                             .getConstructor(RoomSupport.class, mapping)
                             .newInstance(support, sessionTemplate.getMapper(mapping));
             var component = cl.getConstructor(service).newInstance(impl);
-            var actor = Actor.from(db.one(Actor.QUERY + " and u.username='admin'"));
+            var account = db.one("select id,auth_version from app_user where username='admin'");
+            var actor = auth.restore(account.id(), account.num("authVersion"));
             var body =
                     new GeneratedRecordRequest(
                             0,

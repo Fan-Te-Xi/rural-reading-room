@@ -4,10 +4,10 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Book;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 
@@ -37,22 +37,38 @@ order by b.id desc
     Page<Row> books(Page<Row> page, String term, String category, boolean available);
 
     /** 从实际书目中取去重后的分类。 */
-    @Select("select distinct category from book order by category")
-    List<String> categories();
+    default List<String> categories() {
+        return selectList(
+                        Wrappers.<Book>lambdaQuery()
+                                .select(Book::getCategory)
+                                .groupBy(Book::getCategory)
+                                .orderByAsc(Book::getCategory))
+                .stream()
+                .map(Book::getCategory)
+                .toList();
+    }
 
     /** 显示书目及库存汇总。 */
     @Select(BOOKS + " where b.id=#{id}")
     Row detail(long id);
 
     /** 并发增补时先锁书目，依次生成条码。 */
-    @Select("select * from book where id=#{id} for update")
-    Book lockBook(long id);
+    default Book lockBook(long id) {
+        return selectOne(Wrappers.<Book>lambdaQuery().eq(Book::getId, id).last("FOR UPDATE"));
+    }
 
     /** 版本号相符才保存，防止旧页面覆盖最新修改。 */
-    @Update(
-            """
-            update book set title=#{title},author=#{author},isbn=#{isbn},publisher=#{publisher},
-            category=#{category},shelf=#{shelf},rev=rev+1 where id=#{id} and rev=#{rev}
-            """)
-    int edit(Book book);
+    default int edit(Book book) {
+        return update(
+                Wrappers.<Book>lambdaUpdate()
+                        .set(Book::getTitle, book.getTitle())
+                        .set(Book::getAuthor, book.getAuthor())
+                        .set(Book::getIsbn, book.getIsbn())
+                        .set(Book::getPublisher, book.getPublisher())
+                        .set(Book::getCategory, book.getCategory())
+                        .set(Book::getShelf, book.getShelf())
+                        .setIncrBy(Book::getRev, 1)
+                        .eq(Book::getId, book.getId())
+                        .eq(Book::getRev, book.getRev()));
+    }
 }

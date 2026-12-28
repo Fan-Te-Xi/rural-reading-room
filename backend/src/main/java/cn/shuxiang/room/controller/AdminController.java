@@ -1,11 +1,11 @@
 package cn.shuxiang.room.controller;
 
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
+import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.AdminService;
 
@@ -38,14 +38,14 @@ public class AdminController {
 
     /** 读取唯一的书屋设置。前端用它预览应还日，借出时后端会再读一次。 */
     @GetMapping("/settings")
-    public Result<Row> settings() {
+    public Result<RoomSettings> settings() {
         return Result.success(service.settings());
     }
 
     /** 按版本号更新借阅规则。规则只参与后续操作，已有借阅单的应还日期保留。 */
     @PutMapping("/settings")
     @PreAuthorize("hasAuthority('admin.settings')")
-    public Result<Row> updateSettings(
+    public Result<RoomSettings> updateSettings(
             @AuthenticationPrincipal Actor actor, @Valid @RequestBody SettingsRequest input) {
         return Result.success(service.updateSettings(actor, input));
     }

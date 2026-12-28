@@ -4,11 +4,11 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Loan;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -63,30 +63,48 @@ where (lower(c.barcode) like #{term} escape '!' or lower(b.title) like #{term} e
     List<Row> exportRows(String term, String state, Long memberId, LocalDate today);
 
     /** 续借与归还都先锁同一张借单，避免两个窗口同时修改。 */
-    @Select("select * from loan where id=#{id} for update")
-    Loan lockLoan(@Param("id") long id);
+    default Loan lockLoan(long id) {
+        return selectOne(Wrappers.<Loan>lambdaQuery().eq(Loan::getId, id).last("FOR UPDATE"));
+    }
 
     /** 只数未归还的借单。历史借过 20 册、还了 18 册，结果就是 2。 */
-    @Select("select count(*) from loan where member_id=#{memberId} and returned_at is null")
-    long activeCount(long memberId);
+    default long activeCount(long memberId) {
+        return selectCount(
+                Wrappers.<Loan>lambdaQuery()
+                        .eq(Loan::getMemberId, memberId)
+                        .isNull(Loan::getReturnedAt));
+    }
 
     /** 应还日当天仍能按时归还。 */
-    @Select(
-            "select count(*) from loan where member_id=#{memberId} and returned_at is null and"
-                    + " due_date < #{today}")
-    long overdueCount(long memberId, LocalDate today);
+    default long overdueCount(long memberId, LocalDate today) {
+        return selectCount(
+                Wrappers.<Loan>lambdaQuery()
+                        .eq(Loan::getMemberId, memberId)
+                        .isNull(Loan::getReturnedAt)
+                        .lt(Loan::getDueDate, today));
+    }
 
     /** 保留 copy_id 追踪历史，只释放唯一占用键 open_copy_id，下一位读者才能借走这一册。 */
-    @Update(
-            "update loan set returned_at=#{now},received_by=#{actorId},open_copy_id=null where"
-                    + " id=#{id} and returned_at is null")
-    int close(long id, long actorId, LocalDateTime now);
+    default int close(long id, long actorId, LocalDateTime now) {
+        return update(
+                Wrappers.<Loan>lambdaUpdate()
+                        .set(Loan::getReturnedAt, now)
+                        .set(Loan::getReceivedBy, actorId)
+                        .set(Loan::getOpenCopyId, null)
+                        .eq(Loan::getId, id)
+                        .isNull(Loan::getReturnedAt));
+    }
 
     /** 要求页面的续借次数与数据库相同，防止连续点击造成重复续借。 */
-    @Update(
-            "update loan set due_date=#{dueDate},renewed=renewed+1 where id=#{id} and"
-                    + " renewed=#{renewed} and returned_at is null")
-    int extend(long id, int renewed, LocalDate dueDate);
+    default int extend(long id, int renewed, LocalDate dueDate) {
+        return update(
+                Wrappers.<Loan>lambdaUpdate()
+                        .set(Loan::getDueDate, dueDate)
+                        .setIncrBy(Loan::getRenewed, 1)
+                        .eq(Loan::getId, id)
+                        .eq(Loan::getRenewed, renewed)
+                        .isNull(Loan::getReturnedAt));
+    }
 
     /** 新建借单后联查书名、条码和读者姓名，前端可以直接显示。 */
     @Select(DETAILS + " where l.id=#{id}")

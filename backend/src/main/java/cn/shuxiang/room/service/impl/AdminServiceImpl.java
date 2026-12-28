@@ -1,19 +1,30 @@
 package cn.shuxiang.room.service.impl;
 
-import cn.shuxiang.room.common.GeneratedId;
 import cn.shuxiang.room.common.RoomSupport;
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
+import cn.shuxiang.room.entity.AppRole;
+import cn.shuxiang.room.entity.AppUser;
+import cn.shuxiang.room.entity.FlowInstance;
+import cn.shuxiang.room.entity.FlowTemplate;
+import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.AdminMapper;
+import cn.shuxiang.room.mapper.AppRoleMapper;
+import cn.shuxiang.room.mapper.AuthMapper;
+import cn.shuxiang.room.mapper.FlowEngineMapper;
+import cn.shuxiang.room.mapper.FlowMapper;
+import cn.shuxiang.room.mapper.MemberMapper;
+import cn.shuxiang.room.mapper.RoomSettingsMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.security.PasswordPolicy;
 import cn.shuxiang.room.security.Permissions;
 import cn.shuxiang.room.service.AdminService;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,12 +35,35 @@ import java.util.*;
 /** 书屋设置、角色授权和账号维护。由 AdminController 传入已校验的参数。 */
 @Service
 public class AdminServiceImpl implements AdminService {
+    private final AuthMapper users;
+    private final AppRoleMapper roles;
+    private final MemberMapper members;
+    private final RoomSettingsMapper settingsMapper;
+    private final FlowMapper templates;
+    private final FlowEngineMapper instances;
+
     private final RoomSupport db;
     private final AdminMapper mapper;
     private final PasswordEncoder encoder;
     private static final Set<String> PROTECTED = Set.of("ADMIN", "READER");
 
-    public AdminServiceImpl(AdminMapper mapper, RoomSupport db, PasswordEncoder encoder) {
+    public AdminServiceImpl(
+            AuthMapper users,
+            AppRoleMapper roles,
+            MemberMapper members,
+            RoomSettingsMapper settingsMapper,
+            FlowMapper templates,
+            FlowEngineMapper instances,
+            AdminMapper mapper,
+            RoomSupport db,
+            PasswordEncoder encoder) {
+        this.users = users;
+        this.roles = roles;
+        this.members = members;
+        this.settingsMapper = settingsMapper;
+        this.templates = templates;
+        this.instances = instances;
+
         this.mapper = mapper;
         this.db = db;
         this.encoder = encoder;
@@ -37,22 +71,25 @@ public class AdminServiceImpl implements AdminService {
 
     /** 读取唯一的书屋设置。前端用它预览应还日，借出时后端会再读一次。 */
     @Override
-    public Row settings() {
+    public RoomSettings settings() {
         return db.settings();
     }
 
     /** 按版本号更新借阅规则。规则只参与后续操作，已有借阅单的应还日期保留。 */
     @Transactional
     @Override
-    public Row updateSettings(Actor actor, SettingsRequest input) {
+    public RoomSettings updateSettings(Actor actor, SettingsRequest input) {
         Problem.changed(
-                mapper.saveSettings(
-                        input.roomName().strip(),
-                        input.loanDays(),
-                        input.loanLimit(),
-                        input.renewLimit(),
-                        input.blockOverdue(),
-                        input.rev()));
+                settingsMapper.update(
+                        Wrappers.<RoomSettings>lambdaUpdate()
+                                .set(RoomSettings::getRoomName, input.roomName().strip())
+                                .set(RoomSettings::getLoanDays, input.loanDays())
+                                .set(RoomSettings::getLoanLimit, input.loanLimit())
+                                .set(RoomSettings::getRenewLimit, input.renewLimit())
+                                .set(RoomSettings::getBlockOverdue, input.blockOverdue())
+                                .setIncrBy(RoomSettings::getRev, 1)
+                                .eq(RoomSettings::getId, 1)
+                                .eq(RoomSettings::getRev, input.rev())));
         db.audit(actor, "更新书屋规则", input.roomName());
         return db.settings();
     }
@@ -60,14 +97,37 @@ public class AdminServiceImpl implements AdminService {
     /** 返回角色、可分配权限及其依赖关系，供前端绘制角色编辑表单。 */
     @Override
     public Map<String, Object> roles() {
-        var roles = mapper.roles();
-        for (Row role : roles) role.put("permissions", role.str("permissions").split(","));
+        var roles =
+                this.roles
+                        .selectList(
+                                Wrappers.<AppRole>lambdaQuery()
+                                        .orderByDesc(AppRole::getBuiltIn)
+                                        .orderByAsc(AppRole::getCode))
+                        .stream()
+                        .map(
+                                r ->
+                                        Map.of(
+                                                "code",
+                                                r.getCode(),
+                                                "label",
+                                                r.getLabel(),
+                                                "permissions",
+                                                r.getPermissions().split(","),
+                                                "builtIn",
+                                                r.getBuiltIn(),
+                                                "rev",
+                                                r.getRev()))
+                        .toList();
         return Map.of("roles", roles, "catalog", Permissions.ALL, "requires", Permissions.REQUIRES);
     }
 
     /** 用管理员角色记录作为公共锁，避免两个管理员同时撤销同一审批角色的最后两个账号。 */
     private void lockAdmin() {
-        Problem.require(mapper.lockAdmin());
+        Problem.require(
+                roles.selectOne(
+                        Wrappers.<AppRole>lambdaQuery()
+                                .eq(AppRole::getCode, "ADMIN")
+                                .last("FOR UPDATE")));
     }
 
     /** 校验权限代码和依赖项后新增自定义角色，同时记录操作者。 */
@@ -75,8 +135,11 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public void addRole(Actor actor, RoleRequest r) {
         lockAdmin();
-        Problem.changed(
-                mapper.addRole(r.code(), r.label().strip(), Permissions.validate(r.permissions())));
+        AppRole role = new AppRole();
+        role.setCode(r.code());
+        role.setLabel(r.label().strip());
+        role.setPermissions(Permissions.validate(r.permissions()));
+        Problem.changed(roles.insert(role));
         db.audit(actor, "创建角色", r.label());
     }
 
@@ -88,29 +151,46 @@ public class AdminServiceImpl implements AdminService {
         Problem.allow(code.equals(r.code()) && !PROTECTED.contains(code));
         String permissions = Permissions.validate(r.permissions());
         if (!r.permissions().contains("flow.review")) {
-            for (var row : mapper.enabledNodes()) {
+            for (var row :
+                    templates.selectList(
+                            Wrappers.<FlowTemplate>lambdaQuery()
+                                    .select(FlowTemplate::getNodes)
+                                    .eq(FlowTemplate::getEnabled, true))) {
                 Problem.check(
-                        db.decodeList(row.str("nodes"), FlowNodeDTO.class).stream()
+                        db.decodeList(row.getNodes(), FlowNodeDTO.class).stream()
                                 .noneMatch(n -> code.equals(n.role())),
                         "该角色仍在已启用的审批模板中");
             }
         }
-        Problem.changed(mapper.editRole(r.label().strip(), permissions, code, r.rev()));
+        Problem.changed(
+                roles.update(
+                        Wrappers.<AppRole>lambdaUpdate()
+                                .set(AppRole::getLabel, r.label().strip())
+                                .set(AppRole::getPermissions, permissions)
+                                .setIncrBy(AppRole::getRev, 1)
+                                .eq(AppRole::getCode, code)
+                                .eq(AppRole::getRev, r.rev())));
         ensureTasksReachable();
         db.audit(actor, "更新角色权限", r.label());
     }
 
     /** 逐一检查当前及后续审批节点。禁止自审时，还需要至少一名发起人以外的在岗审批人。 */
     private void ensureTasksReachable() {
-        for (Row task : mapper.pendingSteps()) {
-            var nodes = db.decodeList(task.str("nodes"), FlowNodeDTO.class);
+        for (FlowInstance task :
+                instances.selectList(
+                        Wrappers.<FlowInstance>lambdaQuery()
+                                .select(
+                                        FlowInstance::getInitiatorId,
+                                        FlowInstance::getStepNo,
+                                        FlowInstance::getNodes)
+                                .eq(FlowInstance::getState, "PENDING"))) {
+            var nodes = db.decodeList(task.getNodes(), FlowNodeDTO.class);
             // 节点号从 1 开始，数组下标从 0 开始。已经通过的节点无需再寻找审批人。
-            for (FlowNodeDTO n : nodes.subList((int) task.num("stepNo") - 1, nodes.size())) {
-                var role = Problem.require(mapper.permissions(n.role()));
+            for (FlowNodeDTO n : nodes.subList(task.getStepNo() - 1, nodes.size())) {
+                var role = Problem.require(roles.selectById(n.role()));
                 boolean valid =
-                        Arrays.asList(role.str("permissions").split(",")).contains("flow.review")
-                                && mapper.reviewers(
-                                                n.role(), n.allowSelf(), task.num("initiatorId"))
+                        Arrays.asList(role.getPermissions().split(",")).contains("flow.review")
+                                && users.reviewers(n.role(), n.allowSelf(), task.getInitiatorId())
                                         > 0;
                 Problem.check(valid, "存在依赖此审批人的未完成任务，请先配置其他审批人");
             }
@@ -131,18 +211,16 @@ public class AdminServiceImpl implements AdminService {
         lockAdmin();
         validate(input);
         PasswordPolicy.validate(input.password());
-        GeneratedId key = new GeneratedId();
-        Problem.changed(
-                mapper.addUser(
-                        key,
-                        input.username().toLowerCase(Locale.ROOT),
-                        input.displayName().strip(),
-                        input.roleCode(),
-                        input.memberId(),
-                        encoder.encode(input.password()),
-                        input.active(),
-                        db.now()));
-        long id = key.getId();
+        AppUser user = new AppUser();
+        user.setUsername(input.username().toLowerCase(Locale.ROOT));
+        user.setDisplayName(input.displayName().strip());
+        user.setRoleCode(input.roleCode());
+        user.setMemberId(input.memberId());
+        user.setPasswordHash(encoder.encode(input.password()));
+        user.setActive(input.active());
+        user.setCreatedAt(db.now());
+        Problem.changed(users.insert(user));
+        long id = user.getId();
         db.audit(actor, "新建账号", input.username());
         return Map.of("id", id);
     }
@@ -160,15 +238,17 @@ public class AdminServiceImpl implements AdminService {
             reset = encoder.encode(input.password());
         }
         Problem.changed(
-                mapper.editUser(
-                        input.displayName().strip(),
-                        input.roleCode(),
-                        input.memberId(),
-                        input.active(),
-                        reset,
-                        id,
-                        input.rev(),
-                        input.username()));
+                users.update(
+                        Wrappers.<AppUser>lambdaUpdate()
+                                .set(AppUser::getDisplayName, input.displayName().strip())
+                                .set(AppUser::getRoleCode, input.roleCode())
+                                .set(AppUser::getMemberId, input.memberId())
+                                .set(AppUser::getActive, input.active())
+                                .set(reset != null, AppUser::getPasswordHash, reset)
+                                .setIncrBy(AppUser::getAuthVersion, 1)
+                                .eq(AppUser::getId, id)
+                                .eq(AppUser::getAuthVersion, input.rev())
+                                .eq(AppUser::getUsername, input.username())));
         ensureTasksReachable();
         db.audit(actor, reset == null ? "更新账号" : "更新账号并重置密码", input.username());
     }
@@ -186,8 +266,7 @@ public class AdminServiceImpl implements AdminService {
                 ("READER".equals(input.roleCode())) == (input.memberId() != null), "仅读者账号需要绑定借阅证");
         if (input.memberId() != null)
             Problem.check(
-                    Problem.require(mapper.memberStatus(input.memberId())).flag("active"),
-                    "该借阅证已停用");
-        Problem.require(mapper.role(input.roleCode()));
+                    Problem.require(members.selectById(input.memberId())).getActive(), "该借阅证已停用");
+        Problem.require(roles.selectById(input.roleCode()));
     }
 }

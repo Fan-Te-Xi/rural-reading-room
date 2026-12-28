@@ -1,13 +1,9 @@
 package cn.shuxiang.room.mapper;
 
-import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Copy;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-
-import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
-import org.apache.ibatis.annotations.Update;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import java.util.List;
 
@@ -15,26 +11,46 @@ import java.util.List;
 public interface CopyMapper extends BaseMapper<Copy> {
 
     /** 列出书目下的每一册，供借出弹窗选择。 */
-    @Select("select id,barcode,state,created_at from copy where book_id=#{bookId} order by id")
-    List<Row> copies(long bookId);
+    default List<Copy> copies(long bookId) {
+        return selectList(
+                Wrappers.<Copy>lambdaQuery().eq(Copy::getBookId, bookId).orderByAsc(Copy::getId));
+    }
 
     /** 维修或注销前按主键锁定目标。 */
-    @Select("select * from copy where id=#{id} for update")
-    Copy lockCopy(long id);
+    default Copy lockCopy(long id) {
+        return selectOne(Wrappers.<Copy>lambdaQuery().eq(Copy::getId, id).last("FOR UPDATE"));
+    }
 
     /** 借出前按条码锁定实物。同一册书的第二个请求必须等第一个事务结束。 */
-    @Select("select * from copy where barcode=#{barcode} for update")
-    Copy lockByBarcode(@Param("barcode") String barcode);
+    default Copy lockByBarcode(String barcode) {
+        return selectOne(
+                Wrappers.<Copy>lambdaQuery().eq(Copy::getBarcode, barcode).last("FOR UPDATE"));
+    }
 
     /** 只有在架的书能改成在借，返回值是实际改动的行数。 */
-    @Update("update copy set state='ON_LOAN' where id=#{id} and state='AVAILABLE'")
-    int lendCopy(long id);
+    default int lendCopy(long id) {
+        return update(
+                Wrappers.<Copy>lambdaUpdate()
+                        .set(Copy::getState, "ON_LOAN")
+                        .eq(Copy::getId, id)
+                        .eq(Copy::getState, "AVAILABLE"));
+    }
 
     /** 成功归还后重新上架。 */
-    @Update("update copy set state='AVAILABLE' where id=#{id} and state='ON_LOAN'")
-    int releaseCopy(long id);
+    default int releaseCopy(long id) {
+        return update(
+                Wrappers.<Copy>lambdaUpdate()
+                        .set(Copy::getState, "AVAILABLE")
+                        .eq(Copy::getId, id)
+                        .eq(Copy::getState, "ON_LOAN"));
+    }
 
     /** 馆员可将未借出的书改为维修或注销。 */
-    @Update("update copy set state=#{state} where id=#{id} and state<>'ON_LOAN'")
-    int updateState(long id, String state);
+    default int updateState(long id, String state) {
+        return update(
+                Wrappers.<Copy>lambdaUpdate()
+                        .set(Copy::getState, state)
+                        .eq(Copy::getId, id)
+                        .ne(Copy::getState, "ON_LOAN"));
+    }
 }
