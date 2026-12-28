@@ -1,5 +1,5 @@
 -- Single schema for H2 2.3 (PostgreSQL mode, DATABASE_TO_LOWER=TRUE) and PostgreSQL 17.
--- Built by scripts/schema.ps1. Use an empty database for inspection only.
+-- This script mirrors the Flyway migrations. Use an empty database for inspection only.
 -- The application uses Flyway automatically. Do not run this over an existing installation.
 CREATE SCHEMA IF NOT EXISTS qinghe_library;
 SET SCHEMA 'qinghe_library';
