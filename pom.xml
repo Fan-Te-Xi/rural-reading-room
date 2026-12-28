@@ -1,49 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  这是整个书屋工程的 Maven 入口。POM 是项目对象模型，Maven 通过它了解项目名称、模块和构建方式。
-  在 IDEA 中打开 rural-reading-room 目录时，从这个文件可以找到需要编译的 Java 模块。
-
-  想知道 Spring Boot、MyBatis-Plus 和数据库驱动如何引入，请打开 backend/pom.xml。
-  想知道 Vue 3 页面使用哪些库、如何启动，请打开 frontend/package.json。
--->
-<!-- project 是最外层标签。xmlns 指定 Maven 的 XML 命名空间，schemaLocation 供编辑器检查标签及其顺序。 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <!-- modelVersion 表示这份 POM 采用的格式版本。实际运行的 Maven 版本由 backend/.mvn/wrapper 下的配置指定。 -->
+
+  <!-- 指定 Maven 项目文件的格式版本。 -->
   <modelVersion>4.0.0</modelVersion>
-
-  <!-- Maven 用下面三个值共同定位一个项目，通常把这三个值称为“坐标”。 -->
-  <!-- groupId 表示项目所属的组织或项目组。这里使用 cn.shuxiang，与后端 Java 包名的前缀一致。 -->
+  <!-- 标识项目所属的组织。 -->
   <groupId>cn.shuxiang</groupId>
-  <!-- artifactId 用来区分同一组里的不同项目。rural-reading-room 标识包含多个子目录的根工程。 -->
+  <!-- 指定书屋根工程的唯一名称。 -->
   <artifactId>rural-reading-room</artifactId>
-  <!-- version 标识根工程当前的发布版本。后端模块在自己的 POM 中单独声明版本。 -->
+  <!-- 设置根工程的版本号。 -->
   <version>1.0.0</version>
-
-  <!--
-    packaging 决定 Maven 怎样处理当前项目。这里取 pom，根工程负责组织各模块的构建。
-    执行 package 时，真正可运行的 Spring Boot JAR 会生成在 backend/target 目录中。
-  -->
+  <!-- 根工程负责组织模块构建，不生成可运行的程序。 -->
   <packaging>pom</packaging>
-  <!-- name 是展示给开发者看的名称，常出现在 IDEA 的 Maven 窗口和构建日志中。 -->
+  <!-- 设置项目在 Maven 中显示的名称。 -->
   <name>青禾书屋 · 乡村公益书屋管理系统</name>
 
-  <!--
-    modules 列出需要一起构建的 Maven 模块。module 的内容是相对当前文件所在目录的路径。
-    Maven 读到 backend 后会继续读取 backend/pom.xml，再按那里的配置编译、测试和打包。
-
-    “聚合”和“继承”在这个项目中各有分工。
-    根工程的 modules 决定一次构建包含哪些模块。
-    后端的 parent 决定继承哪些默认配置。本项目后端直接继承 Spring Boot 的父 POM。
-  -->
+  <!-- Maven 构建后端模块，Vue 前端由 npm 单独构建。 -->
   <modules>
-    <!-- backend 目录下有自己的 pom.xml，Java 源码在 backend/src/main/java。 -->
     <module>backend</module>
   </modules>
-
-  <!--
-    在项目根目录打开 PowerShell，使用 JDK 17 执行 .\backend\mvnw.cmd verify。
-    这条命令使用项目自带的 Maven 启动脚本，验证根工程并构建后端，测试结果在 backend/target/surefire-reports。
-    前端由 npm 单独管理。在 frontend 目录安装依赖后，执行 npm run build 生成 frontend/dist。
-  -->
 </project>

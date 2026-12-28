@@ -1,191 +1,97 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!--
-  青禾书屋后端的 Maven 构建配置。阅读时可以先关注下面三个问题。
-  ① 编译后端需要哪个 Java 版本？看 parent 和 properties。
-  ② 接口、权限、数据库和测试分别依赖哪些库？看 dependencies 中的 10 项依赖。
-  ③ 如何把 Java 类、配置文件和运行所需的库打成一个可启动的 JAR？看末尾的 build。
-
-  本文件提到的 Java 类都可以在 IDEA 中连按两次 Shift，输入类名直接打开。
-  例如查找 LoanServiceImpl，进入 borrow 方法，就能看到一次借书操作的完整业务步骤。
--->
-<!-- project 包含本模块的全部配置。xmlns 声明命名空间，schemaLocation 让编辑器按 Maven 的规则检查 XML。 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-  <!-- POM 文件格式版本。下方 parent 中的 version 才是本项目使用的 Spring Boot 版本。 -->
+
+  <!-- 指定 Maven 项目文件的格式版本。 -->
   <modelVersion>4.0.0</modelVersion>
 
-  <!-- 一、继承 Spring Boot 的构建配置 -->
-  <!--
-    parent 指定父 POM。它统一管理常用依赖和构建插件的版本，并提供 Java 编译等默认设置。
-    例如下方 spring-boot-starter-web 没有单写 version，Maven 会从继承的版本管理中查到它。
-    版本管理只规定“选哪个版本”。要使用 Web 功能，仍需在 dependencies 里声明相应依赖。
-  -->
+  <!-- 继承 Spring Boot 的默认配置和依赖版本。 -->
   <parent>
-    <!-- groupId 与 artifactId 一起定位 Spring Boot 提供的父 POM。 -->
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <!-- 升级这里会影响一批受管理的依赖。升级后应重新测试登录、借还书、活动和审批等功能。 -->
     <version>3.5.16</version>
-    <!-- 留空会跳过默认的 ../pom.xml 查找，改从 Maven 仓库解析父 POM。上一级文件负责聚合模块。 -->
+    <!-- 从 Maven 仓库查找 Spring Boot 父项目。 -->
     <relativePath/>
   </parent>
 
-  <!-- 二、后端自己的标识和编译环境 -->
-  <!-- 后端与根工程共用组织标识 cn.shuxiang。Java 类放在 src/main/java/cn/shuxiang/room 下面。 -->
+  <!-- 标识后端所属的组织。 -->
   <groupId>cn.shuxiang</groupId>
-  <!-- artifactId 是后端模块的构件名。Maven 默认用“构件名 + 版本号”组成打包文件名。 -->
+  <!-- 指定后端模块名，用于生成 JAR 文件名。 -->
   <artifactId>reading-room</artifactId>
-  <!-- 当前后端程序版本。这个模块省略了 packaging，Maven 默认按 jar 打包，文件名为 reading-room-1.0.0.jar。 -->
+  <!-- 设置后端程序的版本号。 -->
   <version>1.0.0</version>
-  <!-- 供 IDEA 和 Maven 日志显示的项目名称。页面上的书屋名称由系统设置管理。 -->
+  <!-- 设置后端在 Maven 中显示的名称。 -->
   <name>青禾书屋</name>
 
-  <!-- properties 集中定义构建属性，父 POM 和插件可以引用这些值。 -->
   <properties>
-    <!--
-      Spring Boot 父 POM 会用 java.version 设置编译目标。本项目使用 Java 17。
-      例如 CheckoutRequest 使用 record 声明请求数据，LoanMapper 使用多行文本块编写 SQL。
-      如果编译提示“不支持发行版本 17”，请核对 IDEA 的项目 SDK 和 Maven 运行器选用的 JDK。
-      在 backend 目录执行 .\mvnw.cmd -v，可以看到命令行运行 Maven 时实际使用的 Java 版本。
-    -->
+    <!-- 使用 Java 17 编译后端代码。 -->
     <java.version>17</java.version>
-    <!-- 编译 Java 源码、处理文本资源时使用 UTF-8，保证中文注释、错误提示和书名能正确读取。 -->
+    <!-- 使用 UTF-8 读取源码，避免中文乱码。 -->
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
-  <!-- 三、后端依赖清单 -->
-  <!--
-    每个 dependency 声明一个直接依赖。Maven 还会根据该依赖的 POM 引入它需要的其他库。
-    例如 Web Starter 会一起引入 Spring MVC 和默认的内嵌 Tomcat，项目可以直接运行启动类。
-
-    scope 表示这个库在哪些阶段可用。本文件用到三种范围。
-    compile  省略 scope 时的默认值，主代码编译、测试和运行都能使用。
-    runtime  主代码编译时无需直接引用该库，运行和测试时需要加载，例如 H2 驱动。
-    test     只供测试源码编译和测试执行使用，正式运行的 Spring Boot JAR 不包含这些测试库。
-  -->
   <dependencies>
-    <!--
-      1. Spring Web 负责接收浏览器请求，并把 Java 对象和 JSON 相互转换。
-      借书时，前端 CheckoutDialog.vue 将 cardNo 和 barcode 发送到 POST /api/loans。
-      LoanController 类上的 @RequestMapping("/api") 与方法上的 @PostMapping("/loans") 共同确定地址。
-      @RequestBody 让 Spring 把 JSON 读成 CheckoutRequest。@RestController 让借单结果以 JSON 返回页面。
-    -->
+    <!-- Spring Web 接收前端请求并返回 JSON 数据。 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
 
-    <!--
-      2. Spring Security 负责身份识别和权限检查。
-      SecurityConfig 从会话中识别当前账号，@EnableMethodSecurity 开启方法级权限检查。
-      LoanController.borrow 上的 @PreAuthorize(EDIT) 要求经办人具有 loan.edit 权限。
-      借阅证号表示“谁借书”，@AuthenticationPrincipal 提供“谁经办”，后端会分别保存这两个编号。
-      这样即使有人绕过页面按钮直接请求借书接口，后端仍会核对他的权限。
-    -->
+    <!-- Spring Security 验证登录身份并检查操作权限。 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
 
-    <!--
-      3. MyBatis-Plus 负责把 Java 对象与数据库表对应起来，并提供常用的增删改查方法。
-      项目使用 Spring Boot 3，因此引入名称中带 boot3 的 Starter。
-
-      以借书为例，按下面的顺序查看代码。
-      ① 控制层 LoanController.borrow 接收请求，调用 LoanService 接口的 borrow 方法。
-      ② 服务层 LoanServiceImpl.borrow 检查借阅证、在借数量和复本状态，计算应还日。
-      ③ 映射层 CopyMapper.lendCopy 通过 @Update 把这一册从在架改成在借。
-      ④ 映射层 LoanMapper 继承 BaseMapper<Loan>，所以可以直接调用 loanMapper.insert(ticket)。
-         实体 Loan 上的 @TableName("loan") 指定表名，@TableId(type = IdType.AUTO) 指定主键由数据库生成。
-         insert 返回写入的行数，ticket.getId() 才能取到本次新生成的借单编号。
-
-      MybatisPlusConfig 用 @MapperScan 扫描 mapper 包，并注册分页插件，借阅列表每页最多取 100 条。
-      application.yml 开启下划线到驼峰的映射，例如 loan 表的 member_id 对应实体属性 memberId。
-      Spring 的 @Transactional 标在服务实现上。若写借单时抛出运行时异常，之前修改的复本状态也会回滚。
-    -->
+    <!-- MyBatis-Plus 让 Mapper 直接对数据库进行增删改查。 -->
     <dependency>
       <groupId>com.baomidou</groupId>
       <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
-      <!-- Spring Boot 父 POM 没有统一指定这个 Starter 的版本，因此在这里单独声明。 -->
       <version>3.5.7</version>
     </dependency>
 
-    <!--
-      4. Validation 在进入业务方法之前检查输入格式，避免缺失或超长的数据传到数据库。
-      LoanController 的 @Valid 触发 CheckoutRequest 中的校验规则。
-      @NotBlank 拒绝空值、空串和纯空格。@Size 将借阅证号限制在 32 个字符内、馆藏码限制在 40 个字符内。
-      例如只提交空格会先被校验拦下。证号格式正确但证件已停用，则由 LoanServiceImpl 查询后判断。
-    -->
+    <!-- Validation 检查借阅证号、馆藏码等输入是否符合要求。 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-validation</artifactId>
     </dependency>
 
-    <!--
-      5. Flyway 在应用启动时管理数据库结构，按版本顺序执行 src/main/resources/db/migration 下的迁移脚本。
-      V1__schema.sql 建立基础业务表，V2__flow_snapshot_and_mode.sql 增加审批快照字段和安装信息表，
-      V3__dictionary.sql 为表和字段补充中文说明，在 DataGrip 查看表结构时可以看到这些说明。
-      Flyway 用 flyway_schema_history 记录执行情况，重启时会检查历史并执行尚未应用的版本。
-      以后若要给图书增加字段，建议新增下一个版本的脚本，直接改已执行的脚本可能造成校验失败。
-    -->
+    <!-- Flyway 在启动时执行 SQL 脚本，创建或更新数据库表。 -->
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-core</artifactId>
     </dependency>
 
-    <!--
-      6. Flyway 的 PostgreSQL 支持模块。连接 PostgreSQL 时，Flyway 用它识别数据库并执行表结构迁移。
-      下方第 8 项 JDBC 驱动负责建立连接和传递 SQL，这两个依赖各自承担不同的任务。
-    -->
+    <!-- 让 Flyway 支持 PostgreSQL 的表结构更新。 -->
     <dependency>
       <groupId>org.flywaydb</groupId>
       <artifactId>flyway-database-postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
 
-    <!--
-      7. H2 提供本地运行所需的数据库引擎和 JDBC 驱动。书屋演示数据保存在本机文件中。
-      使用项目自带的 IDEA 后端运行配置时，.run/Qinghe-backend.run.xml 把 DB_URL 指向 ./data/qinghe。
-      工作目录是 backend，DataGrip 应连接同一个库，并展开 qinghe_library 架构查看 loan 等表。
-      若直接在 backend 目录启动且没有设置 DB_URL，application.yml 会使用 ./data/reading。
-      如果页面和 DataGrip 显示的记录不同，先核对两边的数据库文件路径和架构名。
-    -->
+    <!-- H2 用于在本机保存书屋数据和运行测试。 -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
       <scope>runtime</scope>
     </dependency>
 
-    <!--
-      8. PostgreSQL JDBC 驱动。需要外接 PostgreSQL 时，Java 通过这个驱动连接数据库服务器。
-      实际连接哪个库由 application.yml 的 spring.datasource 配置决定，一次运行使用一个数据源。
-      切换时通过 DB_URL、DB_USER、DB_PASSWORD 提供地址和凭据，并让 currentSchema 指向 qinghe_library。
-      同时引入两个驱动不会自动复制数据，原 H2 文件中的借阅记录仍留在原库中。
-    -->
+    <!-- PostgreSQL 驱动让后端连接 PostgreSQL 数据库。 -->
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <scope>runtime</scope>
     </dependency>
 
-    <!--
-      9. Spring Boot 测试工具。测试源码放在 src/test/java，执行 .\mvnw.cmd test 时会运行。
-      JUnit 的 @Test 标记测试方法，MockMvc 模拟请求，AssertJ 用来核对返回结果和数据库记录。
-      例如 ConcurrencyTest 模拟两个人同时借同一册书，检查最终只能产生一笔有效的在借记录。
-      测试使用 application-test.yml，默认连接独立的 H2 内存库 roomtest，避免测试记录混入日常演示库。
-    -->
+    <!-- 为借书、还书和活动报名等功能提供自动化测试工具。 -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
 
-    <!--
-      10. Spring Security 测试工具，帮助测试带登录会话和安全校验的接口。
-      ApiSupport 使用 MockMvc 模拟登录，并用 with(csrf()) 给写请求附加防跨站请求伪造令牌。
-      这样测试可以在保留安全校验的情况下，验证馆员能否办理借书、普通读者能否访问受限功能。
-    -->
+    <!-- 用于测试登录和权限控制是否生效。 -->
     <dependency>
       <groupId>org.springframework.security</groupId>
       <artifactId>spring-security-test</artifactId>
@@ -193,23 +99,9 @@
     </dependency>
   </dependencies>
 
-  <!-- 四、构建与打包。dependencies 给程序提供可用的库，build/plugins 告诉 Maven 构建时要执行哪些任务。 -->
   <build>
     <plugins>
-      <!--
-        Spring Boot Maven 插件把编译后的类、配置文件、数据库迁移脚本和运行依赖打进可执行 JAR。
-        上方的 Spring Boot 父 POM 已配置插件版本及 repackage 执行规则，这里声明插件即可启用。
-        应用启动入口是 cn.shuxiang.room.RoomApplication 中的 main 方法。
-
-        在 backend 目录打开 PowerShell，常用命令如下。
-        .\mvnw.cmd test              编译代码并运行后端测试。
-        .\mvnw.cmd clean verify      清理旧构建结果，重新编译、测试、打包并完成验证。
-        .\mvnw.cmd spring-boot:run   使用当前终端的环境变量启动后端。
-        java -jar target/reading-room-1.0.0.jar   使用 JDK 17 运行已经打包的程序。
-
-        命令行启动时请留意数据库地址和演示模式，IDEA 运行配置里的环境变量只对该配置启动的进程生效。
-        Vue 3 前端在 frontend 目录单独构建。此插件只负责后端，项目的 scripts/package.ps1 可将两者合并到演示包。
-      -->
+      <!-- 将后端程序和运行依赖打包成可执行的 JAR 文件。 -->
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
