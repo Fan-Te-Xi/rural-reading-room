@@ -2,9 +2,9 @@
 
 馆员按馆藏码办理借还，读者可以自助续借、报名和填表，管理员负责权限、借期与审批配置。前端使用 Vue 3 和 TypeScript，后端使用 Java 17 和 Spring Boot 3.5，业务接口使用 MyBatis-Plus 3.5.7，按 Controller → Service 接口 → ServiceImpl 实现 → Mapper 分层，数据库结构由 Flyway 管理。
 
-[数据库字典](database/README.md) · [核对数据的 SQL](database/check.sql)
+**[第一次看代码，从借书流程开始](docs/项目导览.md)** · [系统设计说明书](docs/系统设计说明书.pdf) · [数据库字典](database/README.md) · [核对数据的 SQL](database/check.sql)
 
-借书流程从 [Vue 借书弹窗](frontend/src/components/CheckoutDialog.vue) 发起，经过 [控制器](backend/src/main/java/cn/shuxiang/room/controller/LoanController.java)、[服务接口](backend/src/main/java/cn/shuxiang/room/service/LoanService.java) 和 [服务实现](backend/src/main/java/cn/shuxiang/room/service/impl/LoanServiceImpl.java)，由 [Mapper](backend/src/main/java/cn/shuxiang/room/mapper/LoanMapper.java) 写入借阅记录。
+![书屋工作台](docs/dashboard.png)
 
 ## 在 IntelliJ IDEA 里运行
 
@@ -31,7 +31,7 @@ jdbc:h2:file:D:/IDEA/code/rural-reading-room/backend/data/qinghe;MODE=PostgreSQL
 
 - 本机配置好的 DataGrip 数据源名为 **qinghe_library**。在数据库 `qinghe` 下只勾选 `qinghe_library` 架构即可。目录中的第 17 张表 `flyway_schema_history` 仅用于版本管理。
 - [check.sql](database/check.sql) 可在查询控制台直接运行。双击 `book` 看书名，`copy` 看单册状态，`loan` 看借还历史，`reading_event` 和 `signup` 看活动与报名签到。
-- 在 IDEA 的 Database 窗口中也可以用上面的 JDBC 地址连接同一个 H2 文件。
+- 需要在 IDEA 的 Database 窗口配置同一连接时，可运行 [scripts/idea-database.ps1](scripts/idea-database.ps1)。已有数据源的项目会保留原配置并打印连接串。
 - [qinghe_library.sql](database/qinghe_library.sql) 用于在独立空库查阅结构，支持 PostgreSQL 17 和 H2 2.3.232 的 PostgreSQL 兼容模式。**启动项目无须手动导入此文件**。Flyway 自动执行版本脚本，再由应用初始化角色和基础数据。
 - 备份前请在 DataGrip 与 IDEA 中断开数据库连接，并正常停止后端，再复制数据库文件。演示库只放虚构数据。不同启动方式使用各自的数据文件。
 
@@ -63,7 +63,7 @@ npm.cmd run dev -- --port 5417
 - 后端在项目根目录执行 `.\backend\mvnw.cmd clean verify`。默认采用独立 H2 内存库。覆盖权限、CSRF、借还状态、审批快照、并发竞争、数据库结构和生成代码编译。
 - PostgreSQL 集成测试使用独立空架构，通过环境变量 `TEST_DB_URL`、`TEST_DB_USER`、`TEST_DB_PASSWORD`、`TEST_DB_SCHEMA` 指定。JDBC 参数 `currentSchema` 与 `TEST_DB_SCHEMA` 保持一致。
 - 前端在 `frontend` 目录执行 `npm run build`，进行类型检查和生产构建。运行浏览器测试前将 `WEB_URL` 指向**独立的测试实例**，设置 `PW_CHANNEL=msedge` 使用本机 Edge，再运行 `npm run test:e2e`。测试会创建和修改示例数据。
-- 调整数据库结构时，在 [迁移目录](backend/src/main/resources/db/migration) 追加新版本，并同步更新 [独立建表脚本](database/qinghe_library.sql)。
+- 数据库结构变更时追加新的 Flyway 迁移文件，再执行 `.\scripts\schema.ps1` 更新独立脚本。使用 `.\scripts\schema.ps1 -Check` 检查是否同步。
 
 ## 生产部署前
 

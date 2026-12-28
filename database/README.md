@@ -4,7 +4,9 @@ H2 文件库名为 `qinghe`，书屋的表全部位于 `qinghe_library` 架构�
 
 在 DataGrip 中从 `qinghe_library → qinghe → qinghe_library → 表` 进入。前一个 qinghe_library 是连接名称，后一个才是架构。双击表查看数据，展开列可对照字段说明。
 
-[项目说明](../README.md) · [完整建表 SQL](qinghe_library.sql) · [只读核对查询](check.sql) · [逐版迁移](../backend/src/main/resources/db/migration)
+[前后端导览](../docs/项目导览.md) · [完整建表 SQL](qinghe_library.sql) · [只读核对查询](check.sql) · [逐版迁移](../backend/src/main/resources/db/migration)
+
+![DataGrip 表目录](../docs/datagrip.png)
 
 ## 表关系
 
