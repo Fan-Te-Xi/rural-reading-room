@@ -10,7 +10,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 馆藏与读者业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.CatalogServiceImpl}。 */
+/** 馆藏与读者业务接口。 */
 public interface CatalogService {
     /** 书目检索、分类筛选与单册详情共用库存统计。 */
     PageResult books(String q, String category, boolean available, int page, int size);

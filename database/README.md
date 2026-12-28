@@ -179,7 +179,7 @@ event_id 与 member_id 构成联合唯一键，防止同场重复报名。checke
 
 ## 10　流程实例与当前待办 · `flow_instance`
 
-purpose 和 object_id 共同指向阅读活动或填报记录。这属于业务关联，由 FlowEngine 校验。当前步从 1 开始。
+purpose 和 object_id 共同指向阅读活动或填报记录。这属于业务关联，由 FlowEngineServiceImpl 校验。当前步从 1 开始。
 
 | 字段 | 类型 | 约束与默认值 | 中文说明 |
 | --- | --- | --- | --- |

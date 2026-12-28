@@ -1,7 +1,5 @@
 package cn.shuxiang.room.dto.form;
 
-import cn.shuxiang.room.service.FormSchema.Field;
-
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -20,7 +18,7 @@ import java.util.List;
 public record FormDefinitionRequest(
         @NotBlank @Size(max = 60) String name,
         @Size(max = 400) String description,
-        List<Field> fields,
+        List<FormFieldDTO> fields,
         Long flowId,
         boolean published,
         Integer rev) {}

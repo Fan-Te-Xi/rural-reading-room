@@ -1,47 +1,43 @@
-package cn.shuxiang.room.service;
+package cn.shuxiang.room.service.impl;
 
 import cn.shuxiang.room.common.GeneratedId;
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.FlowEngineMapper;
 import cn.shuxiang.room.security.Actor;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import cn.shuxiang.room.service.FlowEngineService;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
 /** 活动与表单共用的顺序审批引擎。每次发起都复制节点与业务内容，后来修改模板不会改变在办任务。 */
 @Service
-public class FlowEngine {
+public class FlowEngineServiceImpl implements FlowEngineService {
     private final RoomSupport db;
     private final FlowEngineMapper mapper;
 
-    public FlowEngine(FlowEngineMapper mapper, RoomSupport db) {
+    public FlowEngineServiceImpl(FlowEngineMapper mapper, RoomSupport db) {
         this.mapper = mapper;
         this.db = db;
     }
 
-    /** role 是审批角色代码，allowSelf 决定申请人兼有该角色时能否自审。 */
-    public record Node(
-            @NotBlank @Size(max = 40) String name,
-            @NotBlank @Size(max = 32) String role,
-            boolean allowSelf) {}
-
     /** 每个模板含 1 至 10 个节点。逐一查库确认角色存在且具有 flow.review 权限。 */
-    public List<Node> validate(List<Node> nodes) {
+    @Override
+    public List<FlowNodeDTO> validate(List<FlowNodeDTO> nodes) {
         Problem.check(nodes != null && !nodes.isEmpty() && nodes.size() <= 10, "请设置 1 至 10 个审批节点");
-        for (Node n : nodes) {
-            Row role = mapper.permissions(n.role);
+        for (FlowNodeDTO n : nodes) {
+            Row role = mapper.permissions(n.role());
             Problem.check(
                     role != null
                             && Arrays.asList(role.str("permissions").split(","))
                                     .contains("flow.review"),
-                    "节点“" + n.name + "”的角色没有审批权限");
+                    "节点“" + n.name() + "”的角色没有审批权限");
         }
         return nodes;
     }
@@ -57,6 +53,7 @@ public class FlowEngine {
      * @param payload 申请时的业务内容，供审批人复核
      * @return 新建的流程实例编号
      */
+    @Override
     @Transactional
     public long start(
             Actor actor,
@@ -70,10 +67,10 @@ public class FlowEngine {
         Problem.check(
                 template.flag("enabled") && purpose.equals(template.str("purpose")),
                 "流程不可用或与业务不匹配");
-        var nodes = validate(db.decodeList(template.str("nodes"), Node.class));
-        for (Node n : nodes) {
-            long eligible = mapper.reviewers(n.role, n.allowSelf, actor.id());
-            Problem.check(eligible > 0, "“" + n.name + "”没有可审批的账号，请联系管理员配置");
+        var nodes = validate(db.decodeList(template.str("nodes"), FlowNodeDTO.class));
+        for (FlowNodeDTO n : nodes) {
+            long eligible = mapper.reviewers(n.role(), n.allowSelf(), actor.id());
+            Problem.check(eligible > 0, "“" + n.name() + "”没有可审批的账号，请联系管理员配置");
         }
         GeneratedId key = new GeneratedId();
         Problem.changed(
@@ -86,11 +83,11 @@ public class FlowEngine {
                         purpose,
                         objectId,
                         template.str("nodes"),
-                        nodes.get(0).role,
+                        nodes.get(0).role(),
                         actor.id(),
                         db.now(),
                         db.encode(payload),
-                        nodes.get(0).allowSelf));
+                        nodes.get(0).allowSelf()));
         long id = key.getId();
         history(id, 0, "发起申请", "START", actor.id(), "");
         db.audit(actor, "发起审批", title);
@@ -104,14 +101,16 @@ public class FlowEngine {
     }
 
     /** 审核人必须同时满足权限、当前分派角色、自审规则和待办状态四项条件。 */
-    public static boolean canReview(Actor actor, Row flow, Node node) {
+    @Override
+    public boolean canReview(Actor actor, Row flow, FlowNodeDTO node) {
         return actor.can("flow.review")
                 && actor.roleCode().equals(flow.str("assignedRole"))
-                && (node.allowSelf || actor.id() != flow.num("initiatorId"))
+                && (node.allowSelf() || actor.id() != flow.num("initiatorId"))
                 && "PENDING".equals(flow.str("state"));
     }
 
     /** 锁定实例后比对 expectedStep。只有中间节点同意才继续流转，其余情况办结并回写业务记录。 */
+    @Override
     @Transactional
     public void decide(Actor actor, long id, int expectedStep, String action, String comment) {
         Row flow = Problem.require(mapper.lockInstance(id));
@@ -119,8 +118,8 @@ public class FlowEngine {
         int step = (int) flow.num("stepNo");
         if (!flow.str("state").equals("PENDING") || step != expectedStep)
             throw Problem.conflict("任务已被处理，请刷新列表");
-        var nodes = db.decodeList(flow.str("nodes"), Node.class);
-        Node current = nodes.get(step - 1);
+        var nodes = db.decodeList(flow.str("nodes"), FlowNodeDTO.class);
+        FlowNodeDTO current = nodes.get(step - 1);
         if ("WITHDRAW".equals(action)) {
             Problem.allow(actor.id() == flow.num("initiatorId"));
         } else {
@@ -128,11 +127,12 @@ public class FlowEngine {
             Problem.check(Set.of("APPROVE", "REJECT").contains(action), "不支持的审批动作");
             Problem.check(!"REJECT".equals(action) || !comment.isBlank(), "驳回时请填写原因");
         }
-        history(id, step, current.name, action, actor.id(), comment);
+        history(id, step, current.name(), action, actor.id(), comment);
         // 节点编号从 1 开始，数组下标从 0 开始。当前编号 step 刚好是下一个节点的数组下标。
         if ("APPROVE".equals(action) && step < nodes.size()) {
             Problem.changed(
-                    mapper.advance(step + 1, nodes.get(step).role, nodes.get(step).allowSelf, id));
+                    mapper.advance(
+                            step + 1, nodes.get(step).role(), nodes.get(step).allowSelf(), id));
         } else {
             String state =
                     switch (action) {
@@ -151,7 +151,7 @@ public class FlowEngine {
                     case "REJECT" -> "驳回审批";
                     default -> "撤回申请";
                 },
-                flow.str("title") + " / " + current.name);
+                flow.str("title") + " / " + current.name());
     }
 
     /** 把审批终态映射回关联对象。例如活动同意后发布，表单同意后标为已通过，撤回活动则回到草稿。 */

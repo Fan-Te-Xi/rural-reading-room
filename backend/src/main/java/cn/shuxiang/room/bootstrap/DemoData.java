@@ -1,7 +1,7 @@
 package cn.shuxiang.room.bootstrap;
 
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.service.FlowEngine;
+import cn.shuxiang.room.service.FlowEngineService;
 
 import org.springframework.stereotype.Component;
 
@@ -12,9 +12,9 @@ import java.util.*;
 @Component
 class DemoData {
     private final SeedStore db;
-    private final FlowEngine engine;
+    private final FlowEngineService engine;
 
-    DemoData(SeedStore db, FlowEngine engine) {
+    DemoData(SeedStore db, FlowEngineService engine) {
         this.db = db;
         this.engine = engine;
     }

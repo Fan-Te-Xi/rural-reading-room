@@ -8,7 +8,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 流程审批业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.FlowServiceImpl}。 */
+/** 流程审批业务接口。 */
 public interface FlowService {
     /** 按使用者权限筛出可用于活动、表单或流程管理的模板。 */
     List<Row> templates(Actor actor);

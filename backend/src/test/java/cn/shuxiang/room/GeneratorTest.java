@@ -6,8 +6,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.form.FormFieldDTO;
+import cn.shuxiang.room.dto.generator.GeneratedRecordRequest;
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.service.FormSchema;
 
 import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.*;
@@ -32,13 +33,13 @@ class GeneratorTest extends ApiSupport {
     Map<String, Object> spec(String module, String key) {
         var fields =
                 List.of(
-                        new FormSchema.Field(
+                        new FormFieldDTO(
                                 key, "姓名 </script> \"@@title@@\"", "text", true, List.of()),
-                        new FormSchema.Field("donatedOn", "日期", "date", true, List.of()),
-                        new FormSchema.Field("bookCount", "册数", "integer", true, List.of()),
-                        new FormSchema.Field("fee", "金额", "decimal", false, List.of()),
-                        new FormSchema.Field("kind", "书目", "select", false, List.of("自费", "公益")),
-                        new FormSchema.Field("sent", "是否发货", "checkbox", false, List.of()));
+                        new FormFieldDTO("donatedOn", "日期", "date", true, List.of()),
+                        new FormFieldDTO("bookCount", "册数", "integer", true, List.of()),
+                        new FormFieldDTO("fee", "金额", "decimal", false, List.of()),
+                        new FormFieldDTO("kind", "书目", "select", false, List.of("自费", "公益")),
+                        new FormFieldDTO("sent", "是否发货", "checkbox", false, List.of()));
         return Map.of("title", "捐书登记", "module", module, "fields", fields);
     }
 
@@ -75,7 +76,12 @@ class GeneratorTest extends ApiSupport {
                         entry.getName(),
                         new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
         }
-        assertThat(files).hasSize(6);
+        String root = "backend/src/main/java/cn/shuxiang/room/generated/";
+        assertThat(files)
+                .hasSize(7)
+                .containsKeys(
+                        root + "service/TestDonationsService.java",
+                        root + "service/impl/TestDonationsServiceImpl.java");
         assertThat(files.get("frontend/src/views/TestDonationsView.vue"))
                 .doesNotContain("姓名 </script>");
         String file = "TestDonationsController.java";
@@ -100,38 +106,49 @@ class GeneratorTest extends ApiSupport {
                                 dir.toString(),
                                 source.toString(),
                                 dir.resolve("TestDonationsService.java").toString(),
+                                dir.resolve("TestDonationsServiceImpl.java").toString(),
                                 dir.resolve("TestDonationsMapper.java").toString()))
                 .isZero();
         db.update(files.get("sql/create_ext_test_donations.sql"));
         try (var loader =
                 new URLClassLoader(new URL[] {dir.toUri().toURL()}, getClass().getClassLoader())) {
             var cl = loader.loadClass("cn.shuxiang.room.generated.TestDonationsController");
-            var input = loader.loadClass(cl.getName() + "$Input");
+            var input = GeneratedRecordRequest.class;
             var mapping = loader.loadClass("cn.shuxiang.room.mapper.generated.TestDonationsMapper");
             sessionTemplate.getConfiguration().addMapper(mapping);
-            var service = loader.loadClass("cn.shuxiang.room.generated.TestDonationsService");
+            var service =
+                    loader.loadClass("cn.shuxiang.room.generated.service.TestDonationsService");
+            var implementation =
+                    loader.loadClass(
+                            "cn.shuxiang.room.generated.service.impl.TestDonationsServiceImpl");
+            assertThat(service.isInterface()).isTrue();
+            assertThat(service.isAssignableFrom(implementation)).isTrue();
+            assertThat(
+                            implementation.isAnnotationPresent(
+                                    org.springframework.stereotype.Service.class))
+                    .isTrue();
             var impl =
-                    service.getConstructor(RoomSupport.class, mapping)
+                    implementation
+                            .getConstructor(RoomSupport.class, mapping)
                             .newInstance(support, sessionTemplate.getMapper(mapping));
             var component = cl.getConstructor(service).newInstance(impl);
             var actor = Actor.from(db.one(Actor.QUERY + " and u.username='admin'"));
             var body =
-                    input.getConstructor(Integer.class, Map.class)
-                            .newInstance(
-                                    0,
-                                    Map.of(
-                                            "donorName",
-                                            "青禾",
-                                            "donatedOn",
-                                            "2026-05-10",
-                                            "bookCount",
-                                            "15",
-                                            "fee",
-                                            "35.25",
-                                            "kind",
-                                            "公益",
-                                            "sent",
-                                            "true"));
+                    new GeneratedRecordRequest(
+                            0,
+                            Map.of(
+                                    "donorName",
+                                    "青禾",
+                                    "donatedOn",
+                                    "2026-05-10",
+                                    "bookCount",
+                                    "15",
+                                    "fee",
+                                    "35.25",
+                                    "kind",
+                                    "公益",
+                                    "sent",
+                                    "true"));
             var id =
                     ((Map<?, ?>)
                                     cl.getMethod("add", input, Actor.class)

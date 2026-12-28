@@ -9,7 +9,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 图书借阅业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.LoanServiceImpl}。 */
+/** 图书借阅业务接口。 */
 public interface LoanService {
     /** 馆员检索借阅台账，读者自助查询则由 self 强制限定本人。 */
     PageResult loans(String q, String state, Long memberId, int page, int size);

@@ -1,7 +1,5 @@
 package cn.shuxiang.room.dto.flow;
 
-import cn.shuxiang.room.service.FlowEngine.Node;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -23,6 +21,6 @@ import java.util.List;
 public record FlowTemplateRequest(
         @NotBlank @Size(max = 60) String name,
         @NotNull @Pattern(regexp = "EVENT|FORM") String purpose,
-        @NotEmpty @Size(max = 10) List<@NotNull @Valid Node> nodes,
+        @NotEmpty @Size(max = 10) List<@NotNull @Valid FlowNodeDTO> nodes,
         boolean enabled,
         Integer rev) {}

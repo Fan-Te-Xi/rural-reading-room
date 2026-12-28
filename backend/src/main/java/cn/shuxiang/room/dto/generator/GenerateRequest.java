@@ -1,6 +1,6 @@
 package cn.shuxiang.room.dto.generator;
 
-import cn.shuxiang.room.service.FormSchema.Field;
+import cn.shuxiang.room.dto.form.FormFieldDTO;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,4 +19,4 @@ import java.util.List;
 public record GenerateRequest(
         @NotBlank @Size(max = 40) String title,
         @NotNull @Pattern(regexp = "[a-z][a-z0-9_]{1,31}") String module,
-        List<Field> fields) {}
+        List<FormFieldDTO> fields) {}

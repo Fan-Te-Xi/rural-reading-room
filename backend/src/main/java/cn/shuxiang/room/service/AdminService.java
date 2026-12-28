@@ -9,7 +9,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 系统管理业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.AdminServiceImpl}。 */
+/** 系统管理业务接口。 */
 public interface AdminService {
     /** 读取唯一的书屋设置。前端用它预览应还日，借出时后端会再读一次。 */
     Row settings();

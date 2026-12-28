@@ -16,7 +16,7 @@ import cn.shuxiang.room.mapper.ReadingEventMapper;
 import cn.shuxiang.room.mapper.SignupMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.EventService;
-import cn.shuxiang.room.service.FlowEngine;
+import cn.shuxiang.room.service.FlowEngineService;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
@@ -33,14 +33,14 @@ public class EventServiceImpl implements EventService {
     private final ReadingEventMapper readingEventMapper;
     private final SignupMapper signupMapper;
     private final MemberMapper memberMapper;
-    private final FlowEngine engine;
+    private final FlowEngineService engine;
     private final RoomSupport db;
 
     public EventServiceImpl(
             ReadingEventMapper readingEventMapper,
             SignupMapper signupMapper,
             MemberMapper memberMapper,
-            FlowEngine engine,
+            FlowEngineService engine,
             RoomSupport db) {
         this.readingEventMapper = readingEventMapper;
         this.signupMapper = signupMapper;

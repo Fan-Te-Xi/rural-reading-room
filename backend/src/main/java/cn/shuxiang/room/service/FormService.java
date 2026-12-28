@@ -8,7 +8,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 在线表单业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.FormServiceImpl}。 */
+/** 在线表单业务接口。 */
 public interface FormService {
     /** 按权限获取表单及关联流程。普通填报人只能选择已经发布的表单。 */
     List<Row> list(Actor actor);

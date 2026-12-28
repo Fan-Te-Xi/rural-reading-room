@@ -3,28 +3,16 @@ package cn.shuxiang.room.service;
 import cn.shuxiang.room.dto.auth.LoginRequest;
 import cn.shuxiang.room.dto.auth.PasswordRequest;
 import cn.shuxiang.room.dto.auth.SessionResponse;
-import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.security.Actor;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.security.web.csrf.CsrfToken;
 
-import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Map;
 
-/** 登录认证业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.AuthServiceImpl}。 */
+/** 登录认证业务接口。 */
 public interface AuthService {
-    /** 除最小长度外，以 UTF-8 字节数检查 BCrypt 的输入上限，中文字符会占多个字节。 */
-    public static void passwordPolicy(String password) {
-        Problem.check(
-                password != null
-                        && !password.isBlank()
-                        && password.length() >= 10
-                        && password.getBytes(StandardCharsets.UTF_8).length <= 72,
-                "密码至少 10 个字符，最多 72 个 UTF-8 字节");
-    }
-
     /** 供启动脚本和运行检查使用，客户端只需要判断服务是否可用。 */
     Map<String, String> health();
 

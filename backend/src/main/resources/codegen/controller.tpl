@@ -1,9 +1,10 @@
 package cn.shuxiang.room.generated;
-import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.dto.PageResult;
+import cn.shuxiang.room.dto.generator.GeneratedRecordRequest;
+import cn.shuxiang.room.generated.service.@@class@@Service;
+import cn.shuxiang.room.security.Actor;
 
-
-import java.util.*;
+import java.util.Map;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -15,10 +16,10 @@ import org.springframework.web.bind.annotation.*;
 public class @@class@@Controller {
 
     private final @@class@@Service service;
-    public @@class@@Controller(@@class@@Service service) { this.service=service; }
 
-    /** answers 是填写的内容，rev 是页面打开时的版本号。 */
-    public record Input(Integer rev, Map<String,String> answers) {}
+    public @@class@@Controller(@@class@@Service service) {
+        this.service = service;
+    }
 
     @GetMapping
     public PageResult list(@RequestParam(defaultValue="1") int page, @RequestParam(defaultValue="10") int size) {
@@ -26,12 +27,12 @@ public class @@class@@Controller {
     }
 
     @PostMapping
-    public Map<String,Long> add(@RequestBody Input input, @AuthenticationPrincipal Actor actor) {
+    public Map<String,Long> add(@RequestBody GeneratedRecordRequest input, @AuthenticationPrincipal Actor actor) {
         return service.add(input,actor);
     }
 
     @PutMapping("/{id}")
-    public void update(@PathVariable long id,@RequestBody Input input,@AuthenticationPrincipal Actor actor) {
+    public void update(@PathVariable long id,@RequestBody GeneratedRecordRequest input,@AuthenticationPrincipal Actor actor) {
         service.update(id,input,actor);
     }
 

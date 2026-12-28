@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.util.*;
 
-/** 阅读活动业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.EventServiceImpl}。 */
+/** 阅读活动业务接口。 */
 public interface EventService {
     /** 按角色限制可见场次，汇总报名与签到情况。读者可以判断自己是否已报名，无需读取他人名单。 */
     PageResult list(Actor actor, String q, String state, boolean mine, int page, int size);

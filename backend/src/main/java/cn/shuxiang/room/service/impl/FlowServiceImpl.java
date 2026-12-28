@@ -6,11 +6,12 @@ import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.common.Text;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.flow.DecisionRequest;
+import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.dto.flow.FlowTemplateRequest;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.FlowMapper;
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.service.FlowEngine;
+import cn.shuxiang.room.service.FlowEngineService;
 import cn.shuxiang.room.service.FlowService;
 
 import org.springframework.stereotype.Service;
@@ -23,9 +24,9 @@ import java.util.*;
 public class FlowServiceImpl implements FlowService {
     private final RoomSupport db;
     private final FlowMapper mapper;
-    private final FlowEngine engine;
+    private final FlowEngineService engine;
 
-    public FlowServiceImpl(FlowMapper mapper, RoomSupport db, FlowEngine engine) {
+    public FlowServiceImpl(FlowMapper mapper, RoomSupport db, FlowEngineService engine) {
         this.mapper = mapper;
         this.db = db;
         this.engine = engine;
@@ -111,9 +112,9 @@ public class FlowServiceImpl implements FlowService {
 
     /** 解码节点快照，并计算当前用户可执行的动作，供页面显示审核和撤回按钮。 */
     private void describe(Actor actor, Row row) {
-        var nodes = db.decodeList(row.str("nodes"), FlowEngine.Node.class);
-        FlowEngine.Node node = nodes.get((int) row.num("stepNo") - 1);
-        row.put("canReview", FlowEngine.canReview(actor, row, node));
+        var nodes = db.decodeList(row.str("nodes"), FlowNodeDTO.class);
+        FlowNodeDTO node = nodes.get((int) row.num("stepNo") - 1);
+        row.put("canReview", engine.canReview(actor, row, node));
         row.put(
                 "canWithdraw",
                 "PENDING".equals(row.str("state")) && row.num("initiatorId") == actor.id());

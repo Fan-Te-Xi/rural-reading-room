@@ -1,62 +1,23 @@
-package cn.shuxiang.room.generated;
-import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.common.Row;
-import cn.shuxiang.room.common.*;
+package cn.shuxiang.room.generated.service;
+
 import cn.shuxiang.room.dto.PageResult;
-import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.generated.@@class@@Mapper;
-import cn.shuxiang.room.generated.@@class@@Controller.Input;
-import org.springframework.stereotype.Service;
-import cn.shuxiang.room.service.FormSchema;
-import cn.shuxiang.room.service.GeneratedValues;
+import cn.shuxiang.room.dto.generator.GeneratedRecordRequest;
+import cn.shuxiang.room.security.Actor;
 
+import java.util.Map;
 
-import java.util.*;
-import org.springframework.transaction.annotation.Transactional;
+/** @@module@@ 模块的业务接口，控制器通过该接口访问数据。 */
+public interface @@class@@Service {
 
-/** 服务层负责校验字段和记录日志，数据库改动与日志共用事务。 */
-@Service
-public class @@class@@Service {
-    private final @@class@@Mapper mapper;
-    private final RoomSupport db;
-    private final List<FormSchema.Field> fields;
-    private static final String TITLE = @@title@@;
-    private static final String SCHEMA = @@fields@@;
+    /** 按页读取记录。 */
+    PageResult list(int page, int size);
 
-    public @@class@@Service(RoomSupport db,@@class@@Mapper mapper) {
-        this.mapper=mapper;
-        this.db=db;
-        this.fields=FormSchema.validate(db.decodeList(SCHEMA,FormSchema.Field.class));
-    }
+    /** 保存新记录并返回编号。 */
+    Map<String, Long> add(GeneratedRecordRequest input, Actor actor);
 
-    public PageResult list(int page,int size) {
-        var result=PageResult.from(mapper.list(PageResult.request(page,size)));
-        for (Row row: result.items()) {
-            var answers = new LinkedHashMap<String,String>();
-@@read@@
-            row.put("answers", answers);
-        }
-        return result;
-    }
+    /** 核对版本后保存修改。 */
+    void update(long id, GeneratedRecordRequest input, Actor actor);
 
-
-    @Transactional
-    public Map<String,Long> add(Input input,Actor actor) {
-        var key=new GeneratedId();
-        Problem.changed(mapper.add(key,GeneratedValues.bind(fields,input.answers()),actor.id(),db.now()));
-        db.audit(actor,"新增记录",TITLE + " #" + key.getId());
-        return Map.of("id",key.getId());
-    }
-
-    @Transactional
-    public void update(long id,Input input,Actor actor) {
-        Problem.changed(mapper.edit(GeneratedValues.bind(fields,input.answers()),id,input.rev()));
-        db.audit(actor,"修改记录",TITLE + " #" + id);
-    }
-
-    @Transactional
-    public void delete(long id,int rev,Actor actor) {
-        Problem.changed(mapper.remove(id,rev));
-        db.audit(actor,"删除记录",TITLE + " #" + id);
-    }
+    /** 按编号和版本删除记录。 */
+    void delete(long id, int rev, Actor actor);
 }

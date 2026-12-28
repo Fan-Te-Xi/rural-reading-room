@@ -7,13 +7,13 @@ import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
+import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.AdminMapper;
 import cn.shuxiang.room.security.Actor;
+import cn.shuxiang.room.security.PasswordPolicy;
 import cn.shuxiang.room.security.Permissions;
 import cn.shuxiang.room.service.AdminService;
-import cn.shuxiang.room.service.AuthService;
-import cn.shuxiang.room.service.FlowEngine.Node;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -90,7 +90,7 @@ public class AdminServiceImpl implements AdminService {
         if (!r.permissions().contains("flow.review")) {
             for (var row : mapper.enabledNodes()) {
                 Problem.check(
-                        db.decodeList(row.str("nodes"), Node.class).stream()
+                        db.decodeList(row.str("nodes"), FlowNodeDTO.class).stream()
                                 .noneMatch(n -> code.equals(n.role())),
                         "该角色仍在已启用的审批模板中");
             }
@@ -103,9 +103,9 @@ public class AdminServiceImpl implements AdminService {
     /** 逐一检查当前及后续审批节点。禁止自审时，还需要至少一名发起人以外的在岗审批人。 */
     private void ensureTasksReachable() {
         for (Row task : mapper.pendingSteps()) {
-            var nodes = db.decodeList(task.str("nodes"), Node.class);
+            var nodes = db.decodeList(task.str("nodes"), FlowNodeDTO.class);
             // 节点号从 1 开始，数组下标从 0 开始。已经通过的节点无需再寻找审批人。
-            for (Node n : nodes.subList((int) task.num("stepNo") - 1, nodes.size())) {
+            for (FlowNodeDTO n : nodes.subList((int) task.num("stepNo") - 1, nodes.size())) {
                 var role = Problem.require(mapper.permissions(n.role()));
                 boolean valid =
                         Arrays.asList(role.str("permissions").split(",")).contains("flow.review")
@@ -130,7 +130,7 @@ public class AdminServiceImpl implements AdminService {
     public Map<String, Long> addUser(Actor actor, AccountRequest input) {
         lockAdmin();
         validate(input);
-        AuthService.passwordPolicy(input.password());
+        PasswordPolicy.validate(input.password());
         GeneratedId key = new GeneratedId();
         Problem.changed(
                 mapper.addUser(
@@ -156,7 +156,7 @@ public class AdminServiceImpl implements AdminService {
         validate(input);
         String reset = null;
         if (input.password() != null && !input.password().isEmpty()) {
-            AuthService.passwordPolicy(input.password());
+            PasswordPolicy.validate(input.password());
             reset = encoder.encode(input.password());
         }
         Problem.changed(

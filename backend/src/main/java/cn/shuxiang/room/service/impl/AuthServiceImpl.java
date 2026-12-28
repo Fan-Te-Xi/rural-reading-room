@@ -8,6 +8,8 @@ import cn.shuxiang.room.dto.auth.SessionResponse;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.security.Actor;
+import cn.shuxiang.room.security.LoginAttemptLimiter;
+import cn.shuxiang.room.security.PasswordPolicy;
 import cn.shuxiang.room.security.SecurityConfig;
 import cn.shuxiang.room.service.AuthService;
 
@@ -21,7 +23,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.*;
 
 /** 登录认证、会话和密码管理。由 AuthController 传入已校验的参数。 */
@@ -34,7 +35,7 @@ public class AuthServiceImpl implements AuthService {
     private final String dummy;
 
     /** 单实例内存计数器。每个来源和用户名组合保留最近五分钟的尝试，成功后清空。 */
-    private final LoginWindow attempts = new LoginWindow();
+    private final LoginAttemptLimiter attempts = new LoginAttemptLimiter();
 
     public AuthServiceImpl(
             AuthMapper mapper,
@@ -106,7 +107,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     @Override
     public void password(Actor actor, PasswordRequest data, HttpServletRequest request) {
-        AuthService.passwordPolicy(data.next());
+        PasswordPolicy.validate(data.next());
         Row row = Problem.require(mapper.lockPassword(actor.id()));
         Problem.check(
                 data.current().getBytes(StandardCharsets.UTF_8).length <= 72
@@ -116,24 +117,5 @@ public class AuthServiceImpl implements AuthService {
         Problem.changed(mapper.changePassword(encoder.encode(data.next()), actor.id()));
         db.audit(actor, "修改密码", actor.username());
         request.getSession().invalidate();
-    }
-
-    static class LoginWindow {
-        private final LinkedHashMap<String, ArrayDeque<Instant>> buckets = new LinkedHashMap<>();
-
-        synchronized void count(String key, Instant now) {
-            if (buckets.size() >= 4096 && !buckets.containsKey(key))
-                buckets.remove(buckets.keySet().iterator().next());
-            var times = buckets.computeIfAbsent(key, k -> new ArrayDeque<>());
-            while (!times.isEmpty() && times.peekFirst().isBefore(now.minusSeconds(300)))
-                times.removeFirst();
-            if (times.size() >= 8)
-                throw new Problem(HttpStatus.TOO_MANY_REQUESTS, "登录尝试过多，请 5 分钟后重试");
-            times.addLast(now);
-        }
-
-        synchronized void clear(String key) {
-            buckets.remove(key);
-        }
     }
 }

@@ -1,5 +1,6 @@
 package cn.shuxiang.room.service.impl;
 
+import cn.shuxiang.room.common.FormSchema;
 import cn.shuxiang.room.common.GeneratedId;
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.common.Row;
@@ -7,12 +8,11 @@ import cn.shuxiang.room.common.Text;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.form.FormDefinitionRequest;
 import cn.shuxiang.room.dto.form.FormEntryRequest;
+import cn.shuxiang.room.dto.form.FormFieldDTO;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.FormMapper;
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.service.FlowEngine;
-import cn.shuxiang.room.service.FormSchema.Field;
-import cn.shuxiang.room.service.FormSchema;
+import cn.shuxiang.room.service.FlowEngineService;
 import cn.shuxiang.room.service.FormService;
 
 import org.springframework.stereotype.Service;
@@ -25,9 +25,9 @@ import java.util.*;
 public class FormServiceImpl implements FormService {
     private final RoomSupport db;
     private final FormMapper mapper;
-    private final FlowEngine engine;
+    private final FlowEngineService engine;
 
-    public FormServiceImpl(FormMapper mapper, RoomSupport db, FlowEngine engine) {
+    public FormServiceImpl(FormMapper mapper, RoomSupport db, FlowEngineService engine) {
         this.mapper = mapper;
         this.db = db;
         this.engine = engine;
@@ -102,7 +102,7 @@ public class FormServiceImpl implements FormService {
         // 读者填写期间，管理员可能改了题目。版本对不上就请读者重新打开，避免把旧答案填进新问题。
         if (!form.flag("published") || input.rev() != form.num("rev"))
             throw Problem.conflict("该表单已更新或下线，请重新打开表单");
-        var fields = db.decodeList(form.str("fieldsJson"), Field.class);
+        var fields = db.decodeList(form.str("fieldsJson"), FormFieldDTO.class);
         var answers = FormSchema.answers(fields, input.answers());
         Long flowId = form.optionalId("flowId");
         // 无流程的填报直接留档，有流程的填报须等待最后一个节点处理。

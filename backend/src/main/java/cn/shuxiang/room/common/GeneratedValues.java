@@ -1,4 +1,6 @@
-package cn.shuxiang.room.service;
+package cn.shuxiang.room.common;
+
+import cn.shuxiang.room.dto.form.FormFieldDTO;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,7 +11,7 @@ public final class GeneratedValues {
     private GeneratedValues() {}
 
     /** 按字段顺序生成 SQL 占位符对应的 Java 参数。整数、小数、布尔值与日期使用各自的类型。 */
-    public static List<Object> bind(List<FormSchema.Field> fields, Map<String, String> input) {
+    public static List<Object> bind(List<FormFieldDTO> fields, Map<String, String> input) {
         var answers = FormSchema.answers(fields, input);
         var result = new ArrayList<>();
         for (var field : fields) {

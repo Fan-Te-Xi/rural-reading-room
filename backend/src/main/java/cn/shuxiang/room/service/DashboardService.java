@@ -4,7 +4,7 @@ import cn.shuxiang.room.security.Actor;
 
 import java.util.*;
 
-/** 工作台统计业务接口。控制器依赖此接口，具体步骤和事务见 {@link cn.shuxiang.room.service.impl.DashboardServiceImpl}。 */
+/** 工作台统计业务接口。 */
 public interface DashboardService {
     /** 统计当前用户可办理的待审批事项和可见的逾期记录。读者只看到本人的逾期数。 */
     Map<String, Long> inbox(Actor actor);

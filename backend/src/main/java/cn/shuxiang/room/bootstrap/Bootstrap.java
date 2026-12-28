@@ -1,11 +1,11 @@
 package cn.shuxiang.room.bootstrap;
 
+import cn.shuxiang.room.common.FormSchema;
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.flow.FlowNodeDTO;
+import cn.shuxiang.room.dto.form.FormFieldDTO;
+import cn.shuxiang.room.security.PasswordPolicy;
 import cn.shuxiang.room.security.Permissions;
-import cn.shuxiang.room.service.AuthService;
-import cn.shuxiang.room.service.FlowEngine.Node;
-import cn.shuxiang.room.service.FormSchema;
-import cn.shuxiang.room.service.FormSchema.Field;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.*;
@@ -59,7 +59,7 @@ public class Bootstrap implements ApplicationRunner {
             throw new IllegalStateException(
                     "首次运行请设置 ROOM_ADMIN_PASSWORD（至少 10 个字符），或设置 ROOM_DEMO=true 在本机试用。");
         // 简短初始密码仅用于上面已限制为本机访问的演示库。正式库仍按统一规则校验。
-        if (!demo) AuthService.passwordPolicy(password);
+        if (!demo) PasswordPolicy.validate(password);
         db.update("insert into install_info(id,demo,installed_at) values(1,?,?)", demo, db.now());
         role("ADMIN", "系统管理员", String.join(",", Permissions.ALL.keySet()));
         role(
@@ -70,47 +70,53 @@ public class Bootstrap implements ApplicationRunner {
         role("VOLUNTEER", "志愿者", "board,book.read,event.read,event.attend,member.read,form.read");
         role("READER", "读者", "self,book.read,event.read,form.read");
         long admin = user("admin", demo ? "林馆长" : "管理员", password, "ADMIN", null);
-        long eventFlow = template("阅读活动发布审批", "EVENT", List.of(new Node("馆长审核", "ADMIN", true)));
-        long formFlow = template("书屋事务审批", "FORM", List.of(new Node("馆长审核", "ADMIN", true)));
+        long eventFlow =
+                template("阅读活动发布审批", "EVENT", List.of(new FlowNodeDTO("馆长审核", "ADMIN", true)));
+        long formFlow = template("书屋事务审批", "FORM", List.of(new FlowNodeDTO("馆长审核", "ADMIN", true)));
         if (demo) {
             template(
                     "阅读活动两级审批",
                     "EVENT",
-                    List.of(new Node("馆员初审", "LIBRARIAN", false), new Node("馆长复核", "ADMIN", true)));
+                    List.of(
+                            new FlowNodeDTO("馆员初审", "LIBRARIAN", false),
+                            new FlowNodeDTO("馆长复核", "ADMIN", true)));
             template(
                     "物资申领审批",
                     "FORM",
-                    List.of(new Node("库存核对", "LIBRARIAN", false), new Node("馆长确认", "ADMIN", true)));
+                    List.of(
+                            new FlowNodeDTO("库存核对", "LIBRARIAN", false),
+                            new FlowNodeDTO("馆长确认", "ADMIN", true)));
         }
         long form =
                 form(
                         "图书捐赠登记",
                         "登记捐赠图书的来源、数量与书目，审核通过后由馆员办理入库。",
                         formFlow,
-                        new Field("donor", "捐赠人或单位", "text", true, List.of()),
-                        new Field(
+                        new FormFieldDTO("donor", "捐赠人或单位", "text", true, List.of()),
+                        new FormFieldDTO(
                                 "category",
                                 "图书类别",
                                 "select",
                                 true,
                                 List.of("儿童读物", "文学", "科普", "农业技术", "其他")),
-                        new Field("quantity", "捐赠册数", "integer", true, List.of()),
-                        new Field("books", "书目与备注", "textarea", false, List.of()));
+                        new FormFieldDTO("quantity", "捐赠册数", "integer", true, List.of()),
+                        new FormFieldDTO("books", "书目与备注", "textarea", false, List.of()));
         form(
                 "读者荐购单",
                 "告诉我们你想在书屋读到的下一本书。",
                 null,
-                new Field("bookTitle", "书名", "text", true, List.of()),
-                new Field("author", "作者", "text", false, List.of()),
-                new Field("reason", "推荐理由", "textarea", true, List.of()));
+                new FormFieldDTO("bookTitle", "书名", "text", true, List.of()),
+                new FormFieldDTO("author", "作者", "text", false, List.of()),
+                new FormFieldDTO("reason", "推荐理由", "textarea", true, List.of()));
         form(
                 "志愿服务报名",
                 "选择方便的日期和服务内容，提交值班申请。",
                 formFlow,
-                new Field("person", "姓名", "text", true, List.of()),
-                new Field("serviceDate", "服务日期", "date", true, List.of()),
-                new Field("job", "服务内容", "select", true, List.of("整理书架", "借还协助", "活动协助", "绘本领读")),
-                new Field("commitment", "我会按约定时间到场", "checkbox", true, List.of()));
+                new FormFieldDTO("person", "姓名", "text", true, List.of()),
+                new FormFieldDTO("serviceDate", "服务日期", "date", true, List.of()),
+                new FormFieldDTO(
+                        "job", "服务内容", "select", true, List.of("整理书架", "借还协助", "活动协助", "绘本领读")),
+                new FormFieldDTO("commitment", "我会按约定时间到场", "checkbox", true, List.of()));
         if (demo) {
             long librarian = user("librarian", "沈老师", password, "LIBRARIAN", null);
             user("volunteer", "周晓棠", password, "VOLUNTEER", null);
@@ -144,7 +150,7 @@ values(?,?,?,?,?,?)
     }
 
     /** 将有序的节点列表序列化后保存，purpose 区分活动发布和表单审批。 */
-    private long template(String name, String purpose, List<Node> nodes) {
+    private long template(String name, String purpose, List<FlowNodeDTO> nodes) {
         return db.insert(
                 "insert into flow_template(name,purpose,nodes) values(?,?,?)",
                 name,
@@ -153,7 +159,7 @@ values(?,?,?,?,?,?)
     }
 
     /** 校验字段后发布预置表单。flow 为空时提交后直接留档，有值时交给审批引擎。 */
-    private long form(String name, String description, Long flow, Field... fields) {
+    private long form(String name, String description, Long flow, FormFieldDTO... fields) {
         return db.insert(
                 """
 insert into form_def(name,description,fields_json,flow_id,published,updated_at) values(?,?,?,?,true,?)

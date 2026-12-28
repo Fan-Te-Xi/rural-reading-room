@@ -121,10 +121,13 @@ async function copy() {
         <pre tabindex="0"><code>{{files[file]}}</code></pre>
       </template>
       <div v-else class="generator-guide">
-        <p>点击「生成预览」查看下面四个文件。修改字段后请重新生成。</p>
+        <p>点击「生成预览」查看以下文件，修改字段后请重新生成。</p>
         <div
           v-for="(item, i) in [
-            'Spring Boot 增删改查接口',
+            'Controller 控制器',
+            'Service 业务接口',
+            'ServiceImpl 业务实现类',
+            'Mapper 数据库映射接口',
             'Vue 3 列表与编辑页面',
             '数据库建表脚本',
             '模块接入说明',
