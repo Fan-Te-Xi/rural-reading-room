@@ -9,32 +9,32 @@ import java.time.LocalDateTime;
 /** 填报记录实体，对应 form_entry 表中的一行。 */
 @TableName("form_entry")
 public class FormEntry {
-    /** 填报编号。 */
+    /** 填报记录编号，每次提交都会生成一个新编号。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 表单编号。 */
+    /** 本次填写的表单编号，对应 FormDef 的 id。 */
     private Long formId;
 
     /** 提交时的表单名称。 */
     private String formName;
 
-    /** 提交时的表单版本。 */
+    /** 提交时使用的表单版本号。 */
     private Integer formRev;
 
-    /** 提交时的字段快照 JSON。 */
+    /** 提交时的题目和选项，采用 JSON 格式，便于以后查看原表单。 */
     private String fieldsJson;
 
-    /** 填报答案 JSON。 */
+    /** 用户填写的答案，采用 JSON 格式。 */
     private String answersJson;
 
-    /** 已提交、审批中、已通过、已驳回或已撤回。 */
+    /** 填报状态，包括已提交、审批中、已通过、已驳回和已撤回。 */
     private String state;
 
-    /** 填报账号编号。 */
+    /** 提交表单的用户账号编号。 */
     private Long creatorId;
 
-    /** 提交时间。 */
+    /** 提交表单的时间。 */
     private LocalDateTime createdAt;
 
     public Long getId() {

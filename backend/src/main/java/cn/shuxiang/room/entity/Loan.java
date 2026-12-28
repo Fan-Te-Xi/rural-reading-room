@@ -12,36 +12,35 @@ import java.time.LocalDateTime;
  */
 @TableName("loan")
 public class Loan {
-    /** 借阅单编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 借阅单编号，每次借书都会生成一张新借阅单。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 馆藏复本编号，关联 copy。 */
+    /** 借出的那册书的编号，归还后仍保留，方便查询借阅历史。 */
     private Long copyId;
 
-    /** 借书人编号，关联 member。 */
+    /** 借书人的读者编号，对应 Member 的 id。 */
     private Long memberId;
 
-    /** 借出时间。 */
+    /** 实际借出图书的时间。 */
     private LocalDateTime borrowedAt;
 
-    /** 当前应还日期。 */
+    /** 应还日期，续借成功后会顺延。 */
     private LocalDate dueDate;
 
-    /** 已续借次数。 */
+    /** 这笔借阅已经续借的次数。 */
     private Integer renewed;
 
-    /** 归还时间，未归还时为空。 */
+    /** 实际还书时间，尚未归还时为空。 */
     private LocalDateTime returnedAt;
 
-    /** 借出经办账号编号，关联 app_user。 */
+    /** 办理借书的工作人员账号编号。 */
     private Long issuedBy;
 
-    /** 归还经办账号编号，关联 app_user。 */
+    /** 办理还书的工作人员账号编号，尚未归还时为空。 */
     private Long receivedBy;
 
-    /** 在借复本唯一键，归还后置空，关联 copy。 */
+    /** 未归还时记录这册书的编号，防止重复借出，归还后清空。 */
     private Long openCopyId;
 
     public Long getId() {

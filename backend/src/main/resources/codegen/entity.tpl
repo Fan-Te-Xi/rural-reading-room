@@ -9,12 +9,19 @@ import java.time.LocalDateTime;
 /** 扩展表的字段由生成器按表单类型生成。 */
 @TableName("@@table@@")
 public class @@class@@Entity {
+    /** 记录编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
 @@properties@@
+
+    /** 创建这条记录的用户账号编号。 */
     private Long creatorId;
+
+    /** 记录创建时间。 */
     private LocalDateTime createdAt;
+
+    /** 记录版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public Long getId() { return id; }

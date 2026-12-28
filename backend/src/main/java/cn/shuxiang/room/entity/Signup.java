@@ -12,21 +12,20 @@ import java.time.LocalDateTime;
  */
 @TableName("signup")
 public class Signup {
-    /** 报名编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 活动报名记录编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 参加的活动编号，关联 reading_event。 */
+    /** 报名参加的活动编号，对应 ReadingEvent 的 id。 */
     private Long eventId;
 
-    /** 报名读者编号，同一场次不可重复，关联 member。 */
+    /** 报名人的读者编号，同一位读者在同一场活动只能报名一次。 */
     private Long memberId;
 
-    /** 报名时间。 */
+    /** 读者报名参加活动的时间。 */
     private LocalDateTime registeredAt;
 
-    /** 签到时间，未签到时为空。 */
+    /** 读者现场签到的时间，尚未签到时为空。 */
     private LocalDateTime checkedAt;
 
     public Long getId() {

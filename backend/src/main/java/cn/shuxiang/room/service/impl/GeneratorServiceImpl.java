@@ -105,6 +105,15 @@ public class GeneratorServiceImpl implements GeneratorService {
                         default -> "String";
                     };
             String suffix = "V" + alias.substring(1);
+            // 将表单标题写成字段注释，转义可能改变 Java 注释含义的字符。
+            String label = f.label()
+                    .replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\\", "&#92;")
+                    .replace("*/", "*&#47;")
+                    .replace("@", "&#64;");
+            properties.add("    /** " + label + " */");
             properties.add(
                     "    @TableField(\""
                             + column

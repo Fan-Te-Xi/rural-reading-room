@@ -12,30 +12,29 @@ import java.time.LocalDate;
  */
 @TableName("member")
 public class Member {
-    /** 读者编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 读者编号，换借阅证后仍用这个编号关联借阅记录。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 借阅证号，唯一。 */
+    /** 借阅证号，办理借还书时用它查找读者。 */
     private String cardNo;
 
     /** 读者姓名。 */
     private String name;
 
-    /** 联系电话。 */
+    /** 读者的联系电话。 */
     private String phone;
 
-    /** 村组或住址。 */
+    /** 读者所在的村组或家庭住址。 */
     private String village;
 
-    /** 借阅证是否有效。 */
+    /** 借阅证是否有效，停用后不能再借书。 */
     private Boolean active;
 
-    /** 办证日期。 */
+    /** 首次办理借阅证的日期。 */
     private LocalDate joinedOn;
 
-    /** 并发修改版本号。 */
+    /** 读者资料版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public Long getId() {

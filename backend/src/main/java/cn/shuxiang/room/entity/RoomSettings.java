@@ -10,27 +10,26 @@ import com.baomidou.mybatisplus.annotation.TableName;
  */
 @TableName("room_settings")
 public class RoomSettings {
-    /** 单例编号，固定为 1，主键。 */
-    // 书屋的配置固定使用编号 1。
+    /** 书屋设置编号，系统只保存一套设置，编号固定为 1。 */
     @TableId(type = IdType.INPUT)
     private Integer id;
 
-    /** 书屋名称。 */
+    /** 页面上显示的书屋名称。 */
     private String roomName;
 
-    /** 每次借阅天数。 */
+    /** 每次借书的期限，单位为天，续借时也按这个天数顺延。 */
     private Integer loanDays;
 
-    /** 每人同时在借册数上限。 */
+    /** 每位读者同时可以借走的最大册数。 */
     private Integer loanLimit;
 
-    /** 每笔借阅可续借次数。 */
+    /** 每张借阅单最多可以续借的次数。 */
     private Integer renewLimit;
 
-    /** 存在逾期时是否禁止新借。 */
+    /** 读者有逾期未还的书时，是否禁止继续借书和续借。 */
     private Boolean blockOverdue;
 
-    /** 并发修改版本号。 */
+    /** 书屋设置版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public Integer getId() {

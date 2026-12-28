@@ -11,34 +11,34 @@ import java.time.LocalDateTime;
 /** 系统账号实体，对应 app_user 表中的一行。 */
 @TableName("app_user")
 public class AppUser {
-    /** 账号编号。 */
+    /** 用户账号编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 登录名，唯一。 */
+    /** 用户名，用于登录，不能重复。 */
     private String username;
 
-    /** 显示姓名。 */
+    /** 用户的显示名称，登录后显示在页面上。 */
     private String displayName;
 
-    /** BCrypt 密码摘要。 */
+    /** 使用 BCrypt 生成的密码摘要，用于核对登录密码。 */
     @JsonIgnore
     @TableField(select = false)
     private String passwordHash;
 
-    /** 所属角色代码。 */
+    /** 用户所属角色的代码，对应 AppRole 的 code。 */
     private String roleCode;
 
-    /** 绑定的读者编号，可为空且不可重复绑定。 */
+    /** 账号绑定的读者编号，未绑定借阅证时为空。 */
     private Long memberId;
 
-    /** 账号是否启用。 */
+    /** 账号是否启用，停用后无法登录。 */
     private Boolean active;
 
-    /** 凭据版本号，变更后旧会话失效。 */
+    /** 登录验证版本号，版本变化后原来的登录会话失效。 */
     private Integer authVersion;
 
-    /** 开户时间。 */
+    /** 账号创建时间。 */
     private LocalDateTime createdAt;
 
     public Long getId() {

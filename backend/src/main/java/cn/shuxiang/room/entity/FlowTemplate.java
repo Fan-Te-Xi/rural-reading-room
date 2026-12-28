@@ -7,23 +7,23 @@ import com.baomidou.mybatisplus.annotation.TableName;
 /** 审批模板实体，对应 flow_template 表中的一行。 */
 @TableName("flow_template")
 public class FlowTemplate {
-    /** 模板编号。 */
+    /** 审批模板编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 模板名称。 */
+    /** 审批模板名称。 */
     private String name;
 
-    /** 用途，EVENT 活动或 FORM 表单。 */
+    /** 模板用途，EVENT 用于活动发布，FORM 用于表单填报。 */
     private String purpose;
 
-    /** 顺序审批节点配置 JSON。 */
+    /** 按办理顺序保存的审批步骤和角色配置，采用 JSON 格式。 */
     private String nodes;
 
-    /** 模板是否启用。 */
+    /** 模板是否启用，停用后不能用它发起新申请。 */
     private Boolean enabled;
 
-    /** 模板版本号。 */
+    /** 审批模板版本号，每次修改模板后加 1。 */
     private Integer rev;
 
     public Long getId() {

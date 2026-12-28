@@ -9,29 +9,29 @@ import java.time.LocalDateTime;
 /** 表单定义实体，对应 form_def 表中的一行。 */
 @TableName("form_def")
 public class FormDef {
-    /** 表单编号。 */
+    /** 表单编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 表单名称。 */
+    /** 页面上显示的表单名称。 */
     private String name;
 
-    /** 表单说明。 */
+    /** 表单用途和填写说明。 */
     private String description;
 
-    /** 字段及校验规则 JSON。 */
+    /** 表单中的问题、选项和填写规则，采用 JSON 格式。 */
     private String fieldsJson;
 
-    /** 关联流程模板编号，可为空。 */
+    /** 关联的审批模板编号，为空表示提交后无需审批。 */
     private Long flowId;
 
-    /** 是否已发布。 */
+    /** 表单是否已发布，未发布时用户不能填报。 */
     private Boolean published;
 
-    /** 表单版本号。 */
+    /** 表单版本号，用于判断填写期间表单是否发生变化。 */
     private Integer rev;
 
-    /** 最近更新时间。 */
+    /** 最近一次保存表单的时间。 */
     private LocalDateTime updatedAt;
 
     public Long getId() {

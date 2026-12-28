@@ -7,20 +7,20 @@ import com.baomidou.mybatisplus.annotation.TableName;
 /** 角色实体，对应 app_role 表中的一行。 */
 @TableName("app_role")
 public class AppRole {
-    /** 角色代码。 */
+    /** 角色代码，用来区分不同角色，例如 ADMIN 表示管理员。 */
     @TableId(type = IdType.INPUT)
     private String code;
 
-    /** 角色名称。 */
+    /** 角色名称，例如管理员或馆员。 */
     private String label;
 
-    /** 权限代码列表，逗号分隔。 */
+    /** 角色拥有的权限代码，多个权限用逗号分隔。 */
     private String permissions;
 
-    /** 是否为内置角色。 */
+    /** 是否为系统预先创建的角色。 */
     private Boolean builtIn;
 
-    /** 并发修改版本号。 */
+    /** 角色版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public String getCode() {

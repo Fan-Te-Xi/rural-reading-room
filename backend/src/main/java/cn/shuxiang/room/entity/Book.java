@@ -11,33 +11,32 @@ import java.time.LocalDateTime;
  */
 @TableName("book")
 public class Book {
-    /** 书目编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 书目编号，同一本书的多册实物共用一个书目编号。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 国际标准书号，可为空。 */
+    /** 国际标准书号，没有书号时可留空。 */
     private String isbn;
 
-    /** 书名。 */
+    /** 图书名称。 */
     private String title;
 
-    /** 作者或编者。 */
+    /** 图书的作者或编者。 */
     private String author;
 
-    /** 出版社。 */
+    /** 出版社名称。 */
     private String publisher;
 
-    /** 图书类别。 */
+    /** 图书分类，例如文学或科普。 */
     private String category;
 
-    /** 默认书架位置。 */
+    /** 图书默认存放的书架位置。 */
     private String shelf;
 
-    /** 建档时间。 */
+    /** 录入书目信息的时间。 */
     private LocalDateTime createdAt;
 
-    /** 并发修改版本号。 */
+    /** 书目版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public Long getId() {

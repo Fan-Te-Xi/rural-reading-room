@@ -12,42 +12,41 @@ import java.time.LocalDateTime;
  */
 @TableName("reading_event")
 public class ReadingEvent {
-    /** 活动编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 阅读活动编号，每场活动都有独立的编号。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 活动标题。 */
+    /** 阅读活动名称。 */
     private String title;
 
-    /** 活动类别。 */
+    /** 活动类型，例如亲子阅读或读书分享。 */
     private String kind;
 
-    /** 活动地点。 */
+    /** 活动举办地点。 */
     private String location;
 
-    /** 主持人或负责人。 */
+    /** 活动主持人或负责人。 */
     private String host;
 
-    /** 开始时间。 */
+    /** 活动开始时间。 */
     private LocalDateTime startsAt;
 
-    /** 结束时间。 */
+    /** 活动结束时间。 */
     private LocalDateTime endsAt;
 
-    /** 人数上限。 */
+    /** 活动允许报名的最多人数。 */
     private Integer capacity;
 
-    /** 活动说明。 */
+    /** 活动内容和参加说明。 */
     private String description;
 
-    /** 草稿、待审、已发布、已驳回、已取消或已结束。 */
+    /** 活动状态，包括草稿、待审、已发布、已驳回、已取消和已结束。 */
     private String state;
 
-    /** 创建账号编号，关联 app_user。 */
+    /** 创建这场活动的用户账号编号。 */
     private Long creatorId;
 
-    /** 并发修改版本号。 */
+    /** 活动版本号，防止同时编辑时覆盖他人的修改。 */
     private Integer rev;
 
     public Long getId() {

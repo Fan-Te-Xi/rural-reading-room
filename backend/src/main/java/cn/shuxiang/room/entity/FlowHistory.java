@@ -9,29 +9,29 @@ import java.time.LocalDateTime;
 /** 审批历史实体，对应 flow_history 表中的一行。 */
 @TableName("flow_history")
 public class FlowHistory {
-    /** 历史记录编号。 */
+    /** 审批操作记录编号，每次办理都会生成一条记录。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 所属流程实例编号。 */
+    /** 本次操作所属的审批申请编号，对应 FlowInstance 的 id。 */
     private Long instanceId;
 
-    /** 办理节点序号。 */
+    /** 办理步骤序号，0 表示发起申请，1 表示第一步审批。 */
     private Integer stepNo;
 
-    /** 办理节点名称。 */
+    /** 本次办理的审批步骤名称。 */
     private String nodeName;
 
-    /** 审批动作。 */
+    /** 本次办理的动作，例如发起、通过、驳回或撤回。 */
     private String action;
 
-    /** 办理账号编号。 */
+    /** 办理这一步的用户账号编号。 */
     private Long actorId;
 
-    /** 处理意见。 */
+    /** 办理人填写的意见，例如驳回原因。 */
     private String commentText;
 
-    /** 操作时间。 */
+    /** 本次操作的时间。 */
     private LocalDateTime createdAt;
 
     public Long getId() {

@@ -9,23 +9,23 @@ import java.time.LocalDateTime;
 /** 操作日志实体，对应 audit_log 表中的一行。 */
 @TableName("audit_log")
 public class AuditLog {
-    /** 日志编号。 */
+    /** 操作日志编号，由数据库自动生成。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 操作账号编号。 */
+    /** 执行操作的用户账号编号。 */
     private Long actorId;
 
-    /** 操作人姓名快照。 */
+    /** 操作当时显示的用户姓名。 */
     private String actorName;
 
-    /** 业务动作。 */
+    /** 操作名称，例如登录、借书或还书。 */
     private String operation;
 
-    /** 操作对象摘要。 */
+    /** 被操作的对象，例如书名或借阅单号。 */
     private String target;
 
-    /** 记录时间。 */
+    /** 记录这次操作的时间。 */
     private LocalDateTime createdAt;
 
     public Long getId() {

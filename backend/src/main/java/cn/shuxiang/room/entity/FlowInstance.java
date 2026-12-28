@@ -9,53 +9,53 @@ import java.time.LocalDateTime;
 /** 审批实例实体，对应 flow_instance 表中的一行。 */
 @TableName("flow_instance")
 public class FlowInstance {
-    /** 实例编号。 */
+    /** 审批申请编号，每次发起申请都会生成一个新编号。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 流程模板编号。 */
+    /** 本次申请使用的审批模板编号。 */
     private Long templateId;
 
-    /** 发起时的模板版本。 */
+    /** 发起申请时使用的模板版本号。 */
     private Integer templateRev;
 
-    /** 流程名称快照。 */
+    /** 发起申请时的流程名称，模板改名后仍保留原名称。 */
     private String flowName;
 
-    /** 待办标题。 */
+    /** 待办列表中显示的申请标题。 */
     private String title;
 
-    /** 业务类型，EVENT 活动或 FORM 表单。 */
+    /** 申请类型，EVENT 表示活动发布，FORM 表示表单填报。 */
     private String purpose;
 
-    /** 关联活动或填报记录的编号。 */
+    /** 关联的业务编号，活动申请对应活动编号，表单申请对应填报记录编号。 */
     private Long objectId;
 
-    /** 审批节点快照 JSON。 */
+    /** 发起申请时保存的审批步骤和顺序，采用 JSON 格式。 */
     private String nodes;
 
-    /** 当前节点序号。 */
+    /** 当前审批到第几步，从 1 开始计数。 */
     private Integer stepNo;
 
-    /** 当前受理角色代码。 */
+    /** 当前负责审批的角色代码，流程结束后为空。 */
     private String assignedRole;
 
-    /** 审批中、已通过、已驳回或已撤回。 */
+    /** 申请状态，包括审批中、已通过、已驳回和已撤回。 */
     private String state;
 
-    /** 发起账号编号。 */
+    /** 发起申请的用户账号编号。 */
     private Long initiatorId;
 
-    /** 发起时间。 */
+    /** 发起审批申请的时间。 */
     private LocalDateTime createdAt;
 
-    /** 办结时间。 */
+    /** 流程结束时间，尚未办结时为空。 */
     private LocalDateTime finishedAt;
 
-    /** 业务内容快照 JSON。 */
+    /** 发起申请时保存的业务内容，供审批人查看，采用 JSON 格式。 */
     private String payload;
 
-    /** 当前节点是否允许发起人自审。 */
+    /** 当前步骤是否允许申请人审批自己的申请。 */
     private Boolean allowSelf;
 
     public Long getId() {

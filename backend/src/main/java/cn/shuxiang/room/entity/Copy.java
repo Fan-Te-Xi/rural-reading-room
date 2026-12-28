@@ -12,21 +12,20 @@ import java.time.LocalDateTime;
  */
 @TableName("copy")
 public class Copy {
-    /** 复本编号，主键。 */
-    // 数据库自动分配主键，insert 成功后会把新编号写回 id。
+    /** 馆藏复本编号，每一册实体书都有自己的编号。 */
     @TableId(type = IdType.AUTO)
     private Long id;
 
-    /** 所属书目编号，关联 book。 */
+    /** 这册书所属的书目编号，对应 Book 的 id。 */
     private Long bookId;
 
-    /** 馆藏码，唯一。 */
+    /** 馆藏码，借还书时用它识别具体的一册书。 */
     private String barcode;
 
-    /** 状态，AVAILABLE 在架、ON_LOAN 在借、REPAIR 维修、RETIRED 注销。 */
+    /** 馆藏状态，AVAILABLE 表示在架，ON_LOAN 表示在借，REPAIR 表示维修，RETIRED 表示注销。 */
     private String state;
 
-    /** 入库时间。 */
+    /** 这册书的入库时间。 */
     private LocalDateTime createdAt;
 
     public Long getId() {

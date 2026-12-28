@@ -84,6 +84,8 @@ class GeneratorTest extends ApiSupport {
                 .containsKeys(
                         root + "service/TestDonationsService.java",
                         root + "service/impl/TestDonationsServiceImpl.java");
+        assertThat(files.get(root + "entity/TestDonationsEntity.java"))
+                .contains("/** 册数 */", "/** 是否发货 */", "姓名 &lt;/script&gt;", "记录创建时间");
         assertThat(files.get("frontend/src/views/TestDonationsView.vue"))
                 .doesNotContain("姓名 </script>");
         String file = "TestDonationsController.java";
