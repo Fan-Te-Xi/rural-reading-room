@@ -8,7 +8,6 @@ import cn.shuxiang.room.dto.flow.DecisionRequest;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.dto.flow.FlowTemplateRequest;
 import cn.shuxiang.room.entity.AppRole;
-import cn.shuxiang.room.entity.FlowHistory;
 import cn.shuxiang.room.entity.FlowInstance;
 import cn.shuxiang.room.entity.FlowTemplate;
 import cn.shuxiang.room.entity.FormDef;
@@ -160,7 +159,7 @@ public class FlowServiceImpl implements FlowService {
             return new PageResult(List.of(), 0, page, size);
         PageResult result =
                 PageResult.from(
-                        mapper.flows(
+                        instances.flows(
                                 PageResult.request(page, size),
                                 tab,
                                 actor.id(),
@@ -191,16 +190,13 @@ public class FlowServiceImpl implements FlowService {
     /** 先核验访问范围，再返回申请快照及逐步处理记录，防止通过猜测编号读取他人材料。 */
     @Override
     public Row detail(long id, Actor actor) {
-        Row flow = Problem.require(mapper.summary(id));
+        Row flow = Problem.require(instances.summary(id));
         describe(actor, flow);
         Problem.allow(
                 actor.can("flow.edit")
                         || flow.num("initiatorId") == actor.id()
                         || flow.flag("canReview")
-                        || history.exists(
-                                Wrappers.<FlowHistory>lambdaQuery()
-                                        .eq(FlowHistory::getInstanceId, id)
-                                        .eq(FlowHistory::getActorId, actor.id())));
+                        || history.participated(id, actor.id()));
         flow.put(
                 "payload",
                 db.decode(
@@ -210,7 +206,7 @@ public class FlowServiceImpl implements FlowService {
                                                         .select(FlowInstance::getPayload)
                                                         .eq(FlowInstance::getId, id)))
                                 .getPayload()));
-        flow.put("history", mapper.history(id));
+        flow.put("history", history.listByInstance(id));
         return flow;
     }
 

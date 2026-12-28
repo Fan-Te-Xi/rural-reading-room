@@ -116,7 +116,7 @@ public class LoanServiceImpl implements LoanService {
     @Override
     public Row borrow(Actor actor, CheckoutRequest input) {
         // 以提交当时的借阅规则为准。打开弹窗后，管理员可能刚好调整了借期。
-        RoomSettings settings = Problem.require(roomSettingsMapper.selectById(1));
+        RoomSettings settings = Problem.require(roomSettingsMapper.current());
         // 例如还剩一个借阅名额，两个窗口同时替这个人借不同的书，先锁读者行才能依次检查剩余名额。
         Member member = memberMapper.lockMember(input.cardNo().strip().toUpperCase(Locale.ROOT));
         Problem.check(member != null, "未找到该借阅证");
@@ -175,7 +175,7 @@ public class LoanServiceImpl implements LoanService {
         Loan loan = Problem.require(loanMapper.lockLoan(id));
         Problem.allow(
                 actor.can("loan.edit") || Objects.equals(actor.memberId(), loan.getMemberId()));
-        RoomSettings settings = Problem.require(roomSettingsMapper.selectById(1));
+        RoomSettings settings = Problem.require(roomSettingsMapper.current());
         Problem.check(
                 Problem.require(memberMapper.selectById(loan.getMemberId())).getActive(), "借阅证已停用");
         Problem.check(

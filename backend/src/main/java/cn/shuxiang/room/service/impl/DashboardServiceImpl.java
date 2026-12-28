@@ -9,7 +9,6 @@ import cn.shuxiang.room.entity.ReadingEvent;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.BookMapper;
 import cn.shuxiang.room.mapper.CopyMapper;
-import cn.shuxiang.room.mapper.DashboardMapper;
 import cn.shuxiang.room.mapper.FlowEngineMapper;
 import cn.shuxiang.room.mapper.LoanMapper;
 import cn.shuxiang.room.mapper.MemberMapper;
@@ -48,9 +47,6 @@ public class DashboardServiceImpl implements DashboardService {
     /** 按书屋当地时间确定统计日期和时间范围。 */
     private final RoomSupport db;
 
-    /** 查询近期活动、热门图书、借阅趋势和还书提醒。 */
-    private final DashboardMapper mapper;
-
     public DashboardServiceImpl(
             LoanMapper loans,
             BookMapper books,
@@ -58,7 +54,6 @@ public class DashboardServiceImpl implements DashboardService {
             ReadingEventMapper events,
             MemberMapper members,
             FlowEngineMapper flows,
-            DashboardMapper mapper,
             RoomSupport db) {
         this.loans = loans;
         this.books = books;
@@ -67,7 +62,6 @@ public class DashboardServiceImpl implements DashboardService {
         this.members = members;
         this.flows = flows;
 
-        this.mapper = mapper;
         this.db = db;
     }
 
@@ -165,11 +159,11 @@ public class DashboardServiceImpl implements DashboardService {
                         Wrappers.<ReadingEvent>lambdaQuery()
                                 .eq(ReadingEvent::getState, "PUBLISHED")
                                 .gt(ReadingEvent::getEndsAt, db.now())));
-        data.put("agenda", mapper.agenda(db.now()));
+        data.put("agenda", events.agenda(db.now()));
         data.put("trend", trend(today, days));
-        data.put("popular", mapper.popular(today.minusDays(29).atStartOfDay()));
+        data.put("popular", books.popular(today.minusDays(29).atStartOfDay()));
         if (actor.can("loan.read"))
-            data.put("reminders", mapper.reminders(today, today.plusDays(3)));
+            data.put("reminders", loans.reminders(today, today.plusDays(3)));
         return data;
     }
 
@@ -186,15 +180,12 @@ public class DashboardServiceImpl implements DashboardService {
             stats.put(d, values);
         }
         // 借出和归还分别按日期汇总，没有记录的日期保留零。
-        for (String column : List.of("borrowed_at", "returned_at")) {
-            for (var r :
-                    (column.startsWith("b")
-                            ? mapper.borrowedTrend(
-                                    start.atStartOfDay(), today.plusDays(1).atStartOfDay())
-                            : mapper.returnedTrend(
-                                    start.atStartOfDay(), today.plusDays(1).atStartOfDay()))) {
-                stats.get(r.date("dayKey"))
-                        .put(column.startsWith("b") ? "borrowed" : "returned", r.num("total"));
+        for (boolean borrowed : List.of(true, false)) {
+            for (var row :
+                    loans.dailyTrend(
+                            borrowed, start.atStartOfDay(), today.plusDays(1).atStartOfDay())) {
+                stats.get(row.date("dayKey"))
+                        .put(borrowed ? "borrowed" : "returned", row.num("total"));
             }
         }
         return new ArrayList<>(stats.values());

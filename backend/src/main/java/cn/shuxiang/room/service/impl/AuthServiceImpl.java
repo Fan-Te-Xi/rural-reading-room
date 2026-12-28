@@ -82,7 +82,7 @@ public class AuthServiceImpl implements AuthService {
     /** 供启动脚本和运行检查使用，客户端只需要判断服务是否可用。 */
     @Override
     public Map<String, String> health() {
-        if (installations.selectById(1) == null)
+        if (!installations.installed())
             throw new Problem(HttpStatus.SERVICE_UNAVAILABLE, "书屋正在初始化");
         return Map.of("status", "UP");
     }

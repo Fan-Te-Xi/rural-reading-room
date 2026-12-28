@@ -48,8 +48,7 @@ public class @@class@@ServiceImpl implements @@class@@Service {
 
     @Override
     public PageResult list(int page, int size) {
-        var result = mapper.selectPage(PageResult.<@@class@@Entity>typedRequest(page, size),
-                Wrappers.<@@class@@Entity>query().orderByDesc("id"));
+        var result = mapper.newestFirst(PageResult.typedRequest(page, size));
         var rows = new java.util.ArrayList<Row>();
         for (@@class@@Entity item : result.getRecords()) {
             Row row = new Row();

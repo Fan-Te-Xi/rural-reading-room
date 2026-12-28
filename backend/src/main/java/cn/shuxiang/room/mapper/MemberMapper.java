@@ -3,39 +3,19 @@ package cn.shuxiang.room.mapper;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Member;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 
 /** 读者映射。借阅证号供柜台使用，表间关联使用不可变的读者编号。 */
 public interface MemberMapper extends BaseMapper<Member> {
-
-    /** 查询读者资料、未还册数和逾期册数的 SQL。 */
-    String MEMBERS =
-            """
-        select m.*,(select count(*) from loan l where l.member_id=m.id and l.returned_at is null) as borrowed,
-    (select count(*) from loan l where l.member_id=m.id and l.returned_at is null and l.due_date<#{today}) as overdue
-from member m
-""";
-
-    /** 同时统计未归还和逾期数量。 */
-    @Select(
-            MEMBERS
-                    + """
-where (lower(m.name) like #{term} escape '!' or lower(m.card_no) like #{term} escape '!' or m.phone like #{term} escape '!')
-and (#{state}='all' or (#{state}='active' and m.active=true) or (#{state}='disabled' and m.active=false))
-order by m.id desc
-""")
-    Page<Row> members(Page<Row> page, String term, String state, LocalDate today);
-
-    /** 返回一位读者的资料和借阅数量。 */
-    @Select(MEMBERS + " where m.id=#{id}")
-    Row detail(long id, LocalDate today);
-
     /** 先锁证再数借单，避免同一个人同时在两个窗口突破借阅上限。 */
     default Member lockMember(String cardNo) {
         return selectOne(
@@ -66,4 +46,31 @@ order by m.id desc
                         .eq(Member::getId, member.getId())
                         .eq(Member::getRev, member.getRev()));
     }
+
+    /** 按姓名、借阅证号或电话检索读者，可按借阅证状态筛选。 */
+    default Page<Row> members(Page<Row> page, String term, String state, LocalDate today) {
+        var query =
+                Wrappers.<Member>query()
+                        .apply(
+                                "(lower(m.name) like {0} escape '!' or lower(m.card_no) like {0}"
+                                        + " escape '!' or m.phone like {0} escape '!')",
+                                term)
+                        .eq(!"all".equals(state), "m.active", "active".equals(state))
+                        .orderByDesc("m.id");
+        page.setRecords(withLoans(page, today, query));
+        return page;
+    }
+
+    /** 根据读者编号查询档案和借阅情况。 */
+    default Row detail(long id, LocalDate today) {
+        return withLoans(null, today, Wrappers.<Member>query().eq("m.id", id)).stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** 统计读者当前未还和逾期的图书册数。 */
+    List<Row> withLoans(
+            Page<Row> page,
+            @Param("today") LocalDate today,
+            @Param(Constants.WRAPPER) QueryWrapper<Member> query);
 }

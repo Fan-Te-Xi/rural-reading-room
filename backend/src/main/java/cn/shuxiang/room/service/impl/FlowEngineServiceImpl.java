@@ -4,7 +4,6 @@ import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.entity.FlowHistory;
 import cn.shuxiang.room.entity.FlowInstance;
-import cn.shuxiang.room.entity.FormEntry;
 import cn.shuxiang.room.entity.ReadingEvent;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.AppRoleMapper;
@@ -167,12 +166,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
     @Override
     @Transactional
     public void decide(Actor actor, long id, int expectedStep, String action, String comment) {
-        FlowInstance flow =
-                Problem.require(
-                        mapper.selectOne(
-                                Wrappers.<FlowInstance>lambdaQuery()
-                                        .eq(FlowInstance::getId, id)
-                                        .last("FOR UPDATE")));
+        FlowInstance flow = Problem.require(mapper.lockInstance(id));
         // 先加锁再比对节点号。即使相邻节点属于同一个角色，也不能用旧页面连续审批两次。
         int step = flow.getStepNo();
         if (!flow.getState().equals("PENDING") || step != expectedStep)
@@ -252,13 +246,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
                                         .eq(ReadingEvent::getId, objectId)
                                         .eq(ReadingEvent::getState, "PENDING")));
             }
-            case "FORM" ->
-                    Problem.changed(
-                            entries.update(
-                                    Wrappers.<FormEntry>lambdaUpdate()
-                                            .set(FormEntry::getState, state)
-                                            .eq(FormEntry::getId, objectId)
-                                            .eq(FormEntry::getState, "PENDING")));
+            case "FORM" -> Problem.changed(entries.complete(objectId, state));
             default -> throw new IllegalStateException("Unknown workflow purpose");
         }
     }

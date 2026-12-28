@@ -75,7 +75,7 @@ public class RoomSupport {
 
     /** 读取 id 固定为 1 的单条书屋规则。 */
     public RoomSettings settings() {
-        return Problem.require(settingsMapper.selectById(1));
+        return Problem.require(settingsMapper.current());
     }
 
     /** 将字段定义、节点或答案序列化为 JSON 文本，写入快照列。 */

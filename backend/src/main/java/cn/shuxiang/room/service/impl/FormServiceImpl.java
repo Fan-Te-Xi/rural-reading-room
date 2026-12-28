@@ -171,7 +171,7 @@ public class FormServiceImpl implements FormService {
     public PageResult entries(Actor actor, Long formId, int page, int size) {
         PageResult data =
                 PageResult.from(
-                        mapper.entries(
+                        entries.searchEntries(
                                 PageResult.request(page, size),
                                 actor.can("form.edit"),
                                 actor.id(),

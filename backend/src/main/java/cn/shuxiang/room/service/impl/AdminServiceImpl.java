@@ -12,8 +12,8 @@ import cn.shuxiang.room.entity.FlowInstance;
 import cn.shuxiang.room.entity.FlowTemplate;
 import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.AdminMapper;
 import cn.shuxiang.room.mapper.AppRoleMapper;
+import cn.shuxiang.room.mapper.AuditMapper;
 import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.mapper.FlowEngineMapper;
 import cn.shuxiang.room.mapper.FlowMapper;
@@ -56,8 +56,8 @@ public class AdminServiceImpl implements AdminService {
     /** 读取书屋设置、解析审批步骤并记录操作日志。 */
     private final RoomSupport db;
 
-    /** 分页查询用户资料和操作日志。 */
-    private final AdminMapper mapper;
+    /** 分页查询操作日志。 */
+    private final AuditMapper auditMapper;
 
     /** 将新建或重置的账号密码转换为 BCrypt 摘要。 */
     private final PasswordEncoder encoder;
@@ -72,7 +72,7 @@ public class AdminServiceImpl implements AdminService {
             RoomSettingsMapper settingsMapper,
             FlowMapper templates,
             FlowEngineMapper instances,
-            AdminMapper mapper,
+            AuditMapper auditMapper,
             RoomSupport db,
             PasswordEncoder encoder) {
         this.users = users;
@@ -82,7 +82,7 @@ public class AdminServiceImpl implements AdminService {
         this.templates = templates;
         this.instances = instances;
 
-        this.mapper = mapper;
+        this.auditMapper = auditMapper;
         this.db = db;
         this.encoder = encoder;
     }
@@ -97,17 +97,14 @@ public class AdminServiceImpl implements AdminService {
     @Transactional
     @Override
     public RoomSettings updateSettings(Actor actor, SettingsRequest input) {
-        Problem.changed(
-                settingsMapper.update(
-                        Wrappers.<RoomSettings>lambdaUpdate()
-                                .set(RoomSettings::getRoomName, input.roomName().strip())
-                                .set(RoomSettings::getLoanDays, input.loanDays())
-                                .set(RoomSettings::getLoanLimit, input.loanLimit())
-                                .set(RoomSettings::getRenewLimit, input.renewLimit())
-                                .set(RoomSettings::getBlockOverdue, input.blockOverdue())
-                                .setIncrBy(RoomSettings::getRev, 1)
-                                .eq(RoomSettings::getId, 1)
-                                .eq(RoomSettings::getRev, input.rev())));
+        RoomSettings settings = new RoomSettings();
+        settings.setRoomName(input.roomName().strip());
+        settings.setLoanDays(input.loanDays());
+        settings.setLoanLimit(input.loanLimit());
+        settings.setRenewLimit(input.renewLimit());
+        settings.setBlockOverdue(input.blockOverdue());
+        settings.setRev(input.rev());
+        Problem.changed(settingsMapper.saveRules(settings));
         db.audit(actor, "更新书屋规则", input.roomName());
         return db.settings();
     }
@@ -116,12 +113,7 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public Map<String, Object> roles() {
         var roles =
-                this.roles
-                        .selectList(
-                                Wrappers.<AppRole>lambdaQuery()
-                                        .orderByDesc(AppRole::getBuiltIn)
-                                        .orderByAsc(AppRole::getCode))
-                        .stream()
+                this.roles.listForAdmin().stream()
                         .map(
                                 r ->
                                         Map.of(
@@ -141,11 +133,7 @@ public class AdminServiceImpl implements AdminService {
 
     /** 用管理员角色记录作为公共锁，避免两个管理员同时撤销同一审批角色的最后两个账号。 */
     private void lockAdmin() {
-        Problem.require(
-                roles.selectOne(
-                        Wrappers.<AppRole>lambdaQuery()
-                                .eq(AppRole::getCode, "ADMIN")
-                                .last("FOR UPDATE")));
+        Problem.require(roles.lockAdmin());
     }
 
     /** 校验权限代码和依赖项后新增自定义角色，同时记录操作者。 */
@@ -219,7 +207,7 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public PageResult users(String q, int page, int size) {
         String term = RoomSupport.search(q);
-        return PageResult.from(mapper.users(PageResult.request(page, size), term));
+        return PageResult.from(users.searchUsers(PageResult.request(page, size), term));
     }
 
     /** 规范化登录名后创建账号，仅保存经过 BCrypt 处理的密码，返回新账号编号。 */
@@ -275,7 +263,7 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public PageResult audit(String q, int page, int size) {
         String term = RoomSupport.search(q);
-        return PageResult.from(mapper.logs(PageResult.request(page, size), term));
+        return PageResult.from(auditMapper.logs(PageResult.request(page, size), term));
     }
 
     /** 读者身份与有效借阅证必须成对出现，防止普通账号意外绑定他人档案。 */

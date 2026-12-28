@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shuxiang.room.mapper.FlowEngineMapper">
+    <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
+    <select id="summaries" resultType="cn.shuxiang.room.common.Row">
+        SELECT f.id, f.title, f.template_id, f.template_rev, f.flow_name, f.purpose, f.object_id,
+               f.step_no, f.nodes, f.assigned_role, f.state, f.initiator_id, f.created_at, f.finished_at,
+               u.display_name AS initiator, r.label AS role_label
+        FROM flow_instance f
+        JOIN app_user u ON u.id = f.initiator_id
+        LEFT JOIN app_role r ON f.assigned_role = r.code
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

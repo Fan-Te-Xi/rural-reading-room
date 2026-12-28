@@ -3,65 +3,20 @@ package cn.shuxiang.room.mapper;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Loan;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
 import org.apache.ibatis.annotations.Param;
-import org.apache.ibatis.annotations.Select;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** 借阅映射层。继承 {@code BaseMapper<Loan>} 后可以直接调用 insert 写入一张借单。联查、加锁和带条件的更新在这里单独定义。 */
+/** 管理借阅单，使用 MyBatis-Plus 筛选借还记录并统计每日借还册数。 */
 public interface LoanMapper extends BaseMapper<Loan> {
-
-    /** 联查借阅单、馆藏、书目和读者的 SQL，逾期状态按应还日期计算。 */
-    String DETAILS =
-            """
-            select l.id,l.copy_id,l.member_id,l.borrowed_at,l.due_date,l.renewed,l.returned_at,
-                    c.barcode,b.id as book_id,b.title,b.author,b.category,b.shelf,m.card_no,m.name,
-                    case when l.returned_at is not null then 'RETURNED'
-                    when #{today} > l.due_date then 'OVERDUE' else 'BORROWED' end as state
-                from loan l join copy c on c.id=l.copy_id join book b on b.id=c.book_id
-                    join member m on m.id=l.member_id
-            """;
-
-    /** 借阅台账和导出共用的筛选条件，按关键词、读者和借阅状态过滤。 */
-    String FILTER =
-            """
-where (lower(c.barcode) like #{term} escape '!' or lower(b.title) like #{term} escape '!'
-    or lower(m.card_no) like #{term} escape '!' or lower(m.name) like #{term} escape '!')
-<if test="memberId != null"> and l.member_id=#{memberId} </if>
-<if test="state == 'active'"> and l.returned_at is null </if>
-<if test="state == 'returned'"> and l.returned_at is not null </if>
-<if test="state == 'overdue'"> and l.returned_at is null and l.due_date &lt; #{today} </if>
-<if test="state == 'due'"> and l.returned_at is null and l.due_date=#{today} </if>
-""";
-
-    /** 分页插件从第一个参数取页码。逾期台账优先展示最早到期的书。 */
-    @Select(
-            "<script>"
-                    + DETAILS
-                    + FILTER
-                    + """
-                      <choose>
-                        <when test="state == 'overdue'"> order by l.due_date,l.id </when>
-                        <otherwise> order by l.borrowed_at desc,l.id desc </otherwise>
-                      </choose>
-                      </script>
-                      """)
-    Page<Row> loans(Page<Row> page, String term, String state, Long memberId, LocalDate today);
-
-    /** 多读一行让业务层判断导出是否超过一万条。 */
-    @Select(
-            "<script>"
-                    + DETAILS
-                    + FILTER
-                    + " order by l.borrowed_at desc,l.id desc limit 10001</script>")
-    List<Row> exportRows(String term, String state, Long memberId, LocalDate today);
-
     /** 续借与归还都先锁同一张借单，避免两个窗口同时修改。 */
     default Loan lockLoan(long id) {
         return selectOne(Wrappers.<Loan>lambdaQuery().eq(Loan::getId, id).last("FOR UPDATE"));
@@ -106,7 +61,82 @@ where (lower(c.barcode) like #{term} escape '!' or lower(b.title) like #{term} e
                         .isNull(Loan::getReturnedAt));
     }
 
-    /** 新建借单后联查书名、条码和读者姓名，前端可以直接显示。 */
-    @Select(DETAILS + " where l.id=#{id}")
-    Row detail(@Param("id") long id, @Param("today") LocalDate today);
+    /** 借阅列表和导出使用相同的读者、状态和关键词条件。 */
+    private QueryWrapper<Loan> filter(String term, String state, Long memberId, LocalDate today) {
+        var query =
+                Wrappers.<Loan>query()
+                        .apply(
+                                "(lower(c.barcode) like {0} escape '!' or lower(b.title) like {0}"
+                                        + " escape '!' or lower(m.card_no) like {0} escape '!' or"
+                                        + " lower(m.name) like {0} escape '!')",
+                                term)
+                        .eq(memberId != null, "l.member_id", memberId);
+        switch (state) {
+            case "active" -> query.isNull("l.returned_at");
+            case "returned" -> query.isNotNull("l.returned_at");
+            case "overdue" -> query.isNull("l.returned_at").lt("l.due_date", today);
+            case "due" -> query.isNull("l.returned_at").eq("l.due_date", today);
+            case "all" -> {}
+            default -> throw new IllegalArgumentException("未知借阅状态");
+        }
+        return query;
+    }
+
+    /** 逾期记录按应还日期排序，其余记录按借出时间从新到旧排列。 */
+    default Page<Row> loans(
+            Page<Row> page, String term, String state, Long memberId, LocalDate today) {
+        var query = filter(term, state, memberId, today);
+        if ("overdue".equals(state)) query.orderByAsc("l.due_date", "l.id");
+        else query.orderByDesc("l.borrowed_at", "l.id");
+        page.setRecords(withDetails(page, today, query));
+        return page;
+    }
+
+    /** 多读一行让服务层判断导出是否超过一万条。 */
+    default List<Row> exportRows(String term, String state, Long memberId, LocalDate today) {
+        return withDetails(
+                null,
+                today,
+                filter(term, state, memberId, today)
+                        .orderByDesc("l.borrowed_at", "l.id")
+                        .last("LIMIT 10001"));
+    }
+
+    /** 查询一张借阅单及其书名、馆藏码和读者信息。 */
+    default Row detail(long id, LocalDate today) {
+        return withDetails(null, today, Wrappers.<Loan>query().eq("l.id", id)).stream()
+                .findFirst()
+                .orElse(null);
+    }
+
+    /** 取最早需要归还的五张未还借阅单。 */
+    default List<Row> reminders(LocalDate today, LocalDate until) {
+        return withDetails(
+                null,
+                today,
+                Wrappers.<Loan>query()
+                        .isNull("l.returned_at")
+                        .le("l.due_date", until)
+                        .orderByAsc("l.due_date", "l.id")
+                        .last("LIMIT 5"));
+    }
+
+    /** 借阅列表、详情、到期提醒和导出共用同一组联查字段。 */
+    List<Row> withDetails(
+            Page<Row> page,
+            @Param("today") LocalDate today,
+            @Param(Constants.WRAPPER) QueryWrapper<Loan> query);
+
+    /** 按日期汇总借出或归还册数，统计区间包含开始时间，不包含结束时间。 */
+    default List<Row> dailyTrend(boolean borrowed, LocalDateTime start, LocalDateTime end) {
+        String column = borrowed ? "borrowed_at" : "returned_at";
+        String day = borrowed ? "CAST(borrowed_at AS DATE)" : "CAST(returned_at AS DATE)";
+        var query =
+                Wrappers.<Loan>query()
+                        .select(day + " AS day_key", "COUNT(*) AS total")
+                        .ge(column, start)
+                        .lt(column, end)
+                        .groupBy(day);
+        return selectMaps(query).stream().map(Row::fromMap).toList();
+    }
 }

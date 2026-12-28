@@ -10,6 +10,13 @@ public class Row extends LinkedHashMap<String, Object> {
     private static final java.util.regex.Pattern SEGMENT =
             java.util.regex.Pattern.compile("_([a-z])");
 
+    /** 把 MyBatis-Plus 返回的列名和日期转换为前端使用的格式。 */
+    public static Row fromMap(java.util.Map<String, Object> fields) {
+        Row row = new Row();
+        fields.forEach(row::put);
+        return row;
+    }
+
     /** 多表联查没有单个实体。MyBatis 写入每一列时，将 card_no 统一成 cardNo，日期转为 Java 时间类型。 */
     @Override
     public Object put(String key, Object value) {

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shuxiang.room.mapper.AuthMapper">
+    <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
+    <select id="userPage" resultType="cn.shuxiang.room.common.Row">
+        SELECT u.id, u.username, u.display_name, u.active, u.role_code, r.label AS role_label,
+               u.member_id, u.auth_version AS rev, u.created_at, m.name AS member_name, m.card_no
+        FROM app_user u
+        JOIN app_role r ON u.role_code = r.code
+        LEFT JOIN member m ON m.id = u.member_id
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

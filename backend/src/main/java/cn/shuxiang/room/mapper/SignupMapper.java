@@ -3,17 +3,18 @@ package cn.shuxiang.room.mapper;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Signup;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 /** 报名映射。同一读者在同一场活动中只有一条报名，签到时给原记录补上时间。 */
 public interface SignupMapper extends BaseMapper<Signup> {
-
     /** 只撤销未签到的报名。 */
     default int cancelSignup(long id, long memberId) {
         return delete(
@@ -41,14 +42,6 @@ public interface SignupMapper extends BaseMapper<Signup> {
                         .eq(Signup::getMemberId, memberId));
     }
 
-    /** 现场签到和导出需要同时显示姓名与证号。 */
-    @Select(
-            """
-            select s.id,s.member_id,m.name,m.card_no,s.registered_at,s.checked_at
-            from signup s join member m on m.id=s.member_id where s.event_id=#{id} order by s.id
-            """)
-    List<Row> signups(long id);
-
     /** 判断是否已有到场读者。 */
     default long attendedCount(long id) {
         return selectCount(
@@ -56,4 +49,12 @@ public interface SignupMapper extends BaseMapper<Signup> {
                         .eq(Signup::getEventId, id)
                         .isNotNull(Signup::getCheckedAt));
     }
+
+    /** 按报名先后顺序查询指定活动的读者名单。 */
+    default List<Row> signups(long id) {
+        return withReader(Wrappers.<Signup>query().eq("s.event_id", id).orderByAsc("s.id"));
+    }
+
+    /** 签到和导出需要同时显示姓名与借阅证号。 */
+    List<Row> withReader(@Param(Constants.WRAPPER) QueryWrapper<Signup> query);
 }

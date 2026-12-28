@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shuxiang.room.mapper.LoanMapper">
+    <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
+    <select id="withDetails" resultType="cn.shuxiang.room.common.Row">
+        SELECT l.id, l.copy_id, l.member_id, l.borrowed_at, l.due_date, l.renewed, l.returned_at,
+               c.barcode, b.id AS book_id, b.title, b.author, b.category, b.shelf, m.card_no, m.name,
+               CASE WHEN l.returned_at IS NOT NULL THEN 'RETURNED'
+                    WHEN l.due_date &lt; #{today} THEN 'OVERDUE'
+                    ELSE 'BORROWED' END AS state
+        FROM loan l JOIN copy c ON c.id = l.copy_id
+        JOIN book b ON b.id = c.book_id JOIN member m ON m.id = l.member_id
+        ${ew.customSqlSegment}
+    </select>
+</mapper>

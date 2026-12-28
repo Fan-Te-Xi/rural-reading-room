@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.shuxiang.room.mapper.FormMapper">
+    <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
+    <select id="withCounts" resultType="cn.shuxiang.room.common.Row">
+        SELECT f.*, t.name AS flow_name,
+               (SELECT count(*) FROM form_entry x
+                WHERE x.form_id = f.id AND (#{editor} = true OR x.creator_id = #{actorId})) AS entries
+        FROM form_def f LEFT JOIN flow_template t ON t.id = f.flow_id
+        ${ew.customSqlSegment}
+    </select>
+</mapper>
