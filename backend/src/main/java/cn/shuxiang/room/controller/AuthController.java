@@ -2,9 +2,9 @@ package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.dto.auth.LoginRequest;
 import cn.shuxiang.room.dto.auth.PasswordRequest;
+import cn.shuxiang.room.dto.auth.SessionResponse;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.AuthService;
-import cn.shuxiang.room.vo.SessionResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;

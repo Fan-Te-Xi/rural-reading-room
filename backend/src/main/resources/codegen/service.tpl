@@ -2,7 +2,7 @@ package cn.shuxiang.room.generated;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.common.*;
-import cn.shuxiang.room.vo.PageResult;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.mapper.generated.@@class@@Mapper;
 import cn.shuxiang.room.generated.@@class@@Controller.Input;

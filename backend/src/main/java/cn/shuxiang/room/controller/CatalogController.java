@@ -1,13 +1,13 @@
 package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.catalog.AddCopiesRequest;
 import cn.shuxiang.room.dto.catalog.BookRequest;
 import cn.shuxiang.room.dto.catalog.CopyStateRequest;
 import cn.shuxiang.room.dto.catalog.MemberRequest;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.CatalogService;
-import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 

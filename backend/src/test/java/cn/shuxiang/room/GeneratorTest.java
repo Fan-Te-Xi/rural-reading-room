@@ -5,9 +5,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import cn.shuxiang.room.common.RoomSupport;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FormSchema;
-import cn.shuxiang.room.vo.PageResult;
 
 import org.apache.ibatis.session.SqlSession;
 import org.junit.jupiter.api.*;

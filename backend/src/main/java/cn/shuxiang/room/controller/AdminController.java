@@ -1,12 +1,12 @@
 package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.AdminService;
-import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 

@@ -3,6 +3,7 @@ package cn.shuxiang.room.service.impl;
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.common.Text;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.catalog.AddCopiesRequest;
 import cn.shuxiang.room.dto.catalog.BookRequest;
 import cn.shuxiang.room.dto.catalog.CopyStateRequest;
@@ -16,7 +17,6 @@ import cn.shuxiang.room.mapper.CopyMapper;
 import cn.shuxiang.room.mapper.MemberMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.CatalogService;
-import cn.shuxiang.room.vo.PageResult;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 

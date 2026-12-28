@@ -1,6 +1,6 @@
 package cn.shuxiang.room.generated;
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.vo.PageResult;
+import cn.shuxiang.room.dto.PageResult;
 
 
 import java.util.*;

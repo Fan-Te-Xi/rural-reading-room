@@ -3,6 +3,7 @@ package cn.shuxiang.room.service.impl;
 import cn.shuxiang.room.common.GeneratedId;
 import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.admin.AccountRequest;
 import cn.shuxiang.room.dto.admin.RoleRequest;
 import cn.shuxiang.room.dto.admin.SettingsRequest;
@@ -13,7 +14,6 @@ import cn.shuxiang.room.security.Permissions;
 import cn.shuxiang.room.service.AdminService;
 import cn.shuxiang.room.service.AuthService;
 import cn.shuxiang.room.service.FlowEngine.Node;
-import cn.shuxiang.room.vo.PageResult;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

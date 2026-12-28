@@ -1,11 +1,11 @@
 package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.flow.DecisionRequest;
 import cn.shuxiang.room.dto.flow.FlowTemplateRequest;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowService;
-import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 

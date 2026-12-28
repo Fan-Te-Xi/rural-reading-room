@@ -1,12 +1,12 @@
 package cn.shuxiang.room.controller;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.event.EventRequest;
 import cn.shuxiang.room.dto.event.SignupRequest;
 import cn.shuxiang.room.dto.event.SubmitEventRequest;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.EventService;
-import cn.shuxiang.room.vo.PageResult;
 
 import jakarta.validation.Valid;
 

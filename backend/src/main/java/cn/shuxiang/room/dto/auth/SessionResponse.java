@@ -1,9 +1,9 @@
-package cn.shuxiang.room.vo;
+package cn.shuxiang.room.dto.auth;
 
 import cn.shuxiang.room.security.Actor;
 
 /**
- * 登录前 user 可以为空。token 是写请求使用的 CSRF 令牌，today 和 now 采用书屋时区。
+ * 向前端返回当前登录状态、书屋设置和按书屋时区计算的时间。
  *
  * @param user 当前账号及权限，尚未登录时为空
  * @param token 写请求要带回的 CSRF 令牌

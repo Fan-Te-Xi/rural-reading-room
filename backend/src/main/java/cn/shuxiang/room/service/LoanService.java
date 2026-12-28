@@ -1,11 +1,11 @@
 package cn.shuxiang.room.service;
 
 import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.loan.CheckoutRequest;
 import cn.shuxiang.room.dto.loan.RenewRequest;
 import cn.shuxiang.room.exception.Problem;
 import cn.shuxiang.room.security.Actor;
-import cn.shuxiang.room.vo.PageResult;
 
 import java.util.*;
 
