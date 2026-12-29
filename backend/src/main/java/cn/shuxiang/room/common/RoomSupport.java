@@ -3,8 +3,8 @@ package cn.shuxiang.room.common;
 import cn.shuxiang.room.entity.AuditLog;
 import cn.shuxiang.room.entity.RoomSettings;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.table.AuditLogTableMapper;
-import cn.shuxiang.room.mapper.table.RoomSettingsTableMapper;
+import cn.shuxiang.room.mapper.AdminMapper;
+import cn.shuxiang.room.mapper.LoanMapper;
 import cn.shuxiang.room.security.Actor;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -24,10 +24,10 @@ import java.util.Locale;
 public class RoomSupport {
 
     /** 保存操作人、操作内容和操作时间。 */
-    private final AuditLogTableMapper auditMapper;
+    private final AdminMapper auditMapper;
 
     /** 查询当前书屋的名称和借阅规则。 */
-    private final RoomSettingsTableMapper settingsMapper;
+    private final LoanMapper settingsMapper;
 
     /** 在 Java 对象和 JSON 文本之间转换数据。 */
     private final ObjectMapper json;
@@ -41,10 +41,7 @@ public class RoomSupport {
     }
 
     RoomSupport(
-            AuditLogTableMapper auditMapper,
-            RoomSettingsTableMapper settingsMapper,
-            ObjectMapper json,
-            Clock clock) {
+            AdminMapper auditMapper, LoanMapper settingsMapper, ObjectMapper json, Clock clock) {
         this.auditMapper = auditMapper;
         this.settingsMapper = settingsMapper;
         this.json = json;
@@ -114,6 +111,6 @@ public class RoomSupport {
         log.setOperation(action);
         log.setTarget(target.toString());
         log.setCreatedAt(now());
-        Problem.changed(auditMapper.insert(log));
+        Problem.changed(auditMapper.insertLog(log));
     }
 }

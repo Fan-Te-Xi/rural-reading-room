@@ -1,7 +1,6 @@
 package cn.shuxiang.room.bootstrap;
 
-import cn.shuxiang.room.mapper.table.AppRoleTableMapper;
-import cn.shuxiang.room.mapper.table.AppUserTableMapper;
+import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngineService;
 
@@ -14,10 +13,7 @@ import java.util.*;
 @Component
 class DemoData {
     /** 查询演示馆员的账号资料。 */
-    private final AppUserTableMapper users;
-
-    /** 查询演示馆员的角色名称和权限。 */
-    private final AppRoleTableMapper roles;
+    private final AuthMapper users;
 
     /** 写入用于演示的业务数据。 */
     private final SeedStore db;
@@ -25,13 +21,8 @@ class DemoData {
     /** 为演示活动和表单创建审批申请。 */
     private final FlowEngineService engine;
 
-    DemoData(
-            AppUserTableMapper users,
-            AppRoleTableMapper roles,
-            SeedStore db,
-            FlowEngineService engine) {
+    DemoData(AuthMapper users, SeedStore db, FlowEngineService engine) {
         this.users = users;
-        this.roles = roles;
 
         this.db = db;
         this.engine = engine;
@@ -175,8 +166,8 @@ values(?,?,?,?,?,?,?,?)
             }
         }
 
-        var user = users.selectById(librarian);
-        var staff = Actor.from(user, roles.selectById(user.getRoleCode()));
+        var user = users.findUser(librarian);
+        var staff = Actor.from(user, users.findAppRole(user.getRoleCode()));
         for (int i = 3; i >= 1; i--) {
             event(
                     "乡村读书会 · 第 " + (8 - i) + " 期",

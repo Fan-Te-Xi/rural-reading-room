@@ -2,14 +2,13 @@ package cn.shuxiang.room;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import cn.shuxiang.room.common.PlusSql;
 import cn.shuxiang.room.entity.*;
 
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -17,7 +16,7 @@ import java.util.stream.Collectors;
 
 /** 用迁移后的表结构验证实体字段，另外复测分页与筛选 SQL。 */
 class EntityMappingTest extends ApiSupport {
-    @Autowired ApplicationContext context;
+    @Autowired PlusSql sql;
 
     @Test
     void allEntitiesMatchMigratedColumns() {
@@ -67,13 +66,7 @@ class EntityMappingTest extends ApiSupport {
                         .toList();
         assertThat(fields).as(table).containsExactlyInAnyOrderElementsOf(columnsOf(table));
         assertThat(type.getAnnotation(TableName.class).value()).isEqualTo(table);
-        var mapper =
-                (BaseMapper<?>)
-                        context.getBeanProvider(
-                                        org.springframework.core.ResolvableType
-                                                .forClassWithGenerics(BaseMapper.class, type))
-                                .getObject();
-        var rows = mapper.selectList(null);
+        var rows = sql.selectList(type, null);
         assertThat(rows).hasSize((int) db.count("select count(*) from " + table));
         assertThat(rows).allSatisfy(row -> assertThat(row).isInstanceOf(type));
         if (type == AppUser.class)

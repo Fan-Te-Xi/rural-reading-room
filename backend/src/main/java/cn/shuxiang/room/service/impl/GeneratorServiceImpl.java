@@ -33,7 +33,7 @@ public class GeneratorServiceImpl implements GeneratorService {
     /** 生成服务层实现类的源码模板。 */
     private final String serviceImplTemplate;
 
-    /** 生成 MyBatis-Plus 映射接口的源码模板。 */
+    /** 生成 MyBatis-Plus 映射类的源码模板。 */
     private final String mapperTemplate;
 
     /** 生成数据库实体类的源码模板。 */
@@ -62,7 +62,7 @@ public class GeneratorServiceImpl implements GeneratorService {
                 .replaceAll(match -> Matcher.quoteReplacement(slots.get(match.group(1))));
     }
 
-    /** 按路径返回控制器、服务接口及实现、实体、映射接口、页面、建表脚本和接入说明。 */
+    /** 按路径返回控制器、服务接口及实现、实体、映射类、页面、建表脚本和接入说明。 */
     @Override
     public Map<String, String> preview(GenerateRequest spec) {
         var fields = FormSchema.validate(spec.fields());

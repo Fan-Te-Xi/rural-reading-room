@@ -120,7 +120,7 @@ public class LoanServiceImpl implements LoanService {
         ticket.setIssuedBy(actor.id()); // 经办馆员，来自当前登录账号
         ticket.setOpenCopyId(copy.getId()); // 唯一约束防止同一册同时出现在两张未还借单中
 
-        // insert 继承自 MyBatis-Plus 的 BaseMapper。返回值是写入行数，数据库生成的借单号在 ticket.id 中。
+        // 返回值是写入行数，数据库生成的借单号在 ticket.id 中。
         Problem.changed(mapper.insertLoan(ticket));
         long id = ticket.getId();
         db.audit(actor, "借出图书", copy.getBarcode() + " → " + member.getCardNo());

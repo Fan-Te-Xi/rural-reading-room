@@ -15,7 +15,7 @@ class ServiceStructureTest {
     private static final String SERVICE = "cn.shuxiang.room.service";
     private static final String IMPLEMENTATION = SERVICE + ".impl";
 
-    /** 每个服务实现只注入自己的业务 Mapper，单表接口由业务 Mapper 复用。 */
+    /** 每个服务实现只注入自己的业务 Mapper。 */
     @Test
     void eachServiceUsesItsMatchingMapper() throws Exception {
         String root = "cn.shuxiang.room.mapper";
@@ -26,11 +26,14 @@ class ServiceStructureTest {
             var name = service.getSimpleName().replaceFirst("ServiceImpl$", "Mapper");
             var expected = Class.forName(root + "." + name);
             assertThat(mappers).contains(expected);
-            var dependencies = java.util.Arrays.stream(service.getDeclaredConstructors())
-                    .flatMap(c -> java.util.Arrays.stream(c.getParameterTypes()))
-                    .filter(type -> type.getPackageName().startsWith(root))
-                    .map(Class::getName)
-                    .toList();
+            assertThat(expected.isInterface()).isFalse();
+            assertThat(Modifier.isAbstract(expected.getModifiers())).isFalse();
+            var dependencies =
+                    java.util.Arrays.stream(service.getDeclaredConstructors())
+                            .flatMap(c -> java.util.Arrays.stream(c.getParameterTypes()))
+                            .filter(type -> type.getPackageName().startsWith(root))
+                            .map(Class::getName)
+                            .toList();
             assertThat(dependencies).as(service.getName()).containsExactly(expected.getName());
         }
     }

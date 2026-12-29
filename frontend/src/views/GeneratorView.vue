@@ -128,7 +128,7 @@ async function copy() {
             'Service 业务接口',
             'ServiceImpl 业务实现类',
             'Entity 数据库实体',
-            'Mapper 继承 MyBatis-Plus 的 BaseMapper',
+            '每个模块生成一个 Mapper 类，使用 MyBatis-Plus 读写数据',
             'Vue 3 列表与编辑页面',
             '数据库建表脚本',
             '模块接入说明',

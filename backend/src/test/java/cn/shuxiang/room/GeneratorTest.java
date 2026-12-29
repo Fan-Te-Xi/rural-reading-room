@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
+import cn.shuxiang.room.common.PlusSql;
 import cn.shuxiang.room.common.RoomSupport;
+import cn.shuxiang.room.config.MybatisPlusConfig;
 import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.Result;
 import cn.shuxiang.room.dto.form.FormFieldDTO;
@@ -31,6 +33,7 @@ class GeneratorTest extends ApiSupport {
     @Autowired RoomSupport support;
     @Autowired cn.shuxiang.room.service.AuthService auth;
     @Autowired SqlSession sessionTemplate;
+    @Autowired PlusSql sql;
 
     Map<String, Object> spec(String module, String key) {
         var fields =
@@ -120,7 +123,11 @@ class GeneratorTest extends ApiSupport {
             var cl = loader.loadClass("cn.shuxiang.room.generated.TestDonationsController");
             var input = GeneratedRecordRequest.class;
             var mapping = loader.loadClass("cn.shuxiang.room.mapper.generated.TestDonationsMapper");
-            sessionTemplate.getConfiguration().addMapper(mapping);
+            assertThat(mapping.isInterface()).isFalse();
+            // 测试时才编译出新实体，手动补上启动时的注册步骤。
+            var entity = loader.loadClass("cn.shuxiang.room.generated.entity.TestDonationsEntity");
+            MybatisPlusConfig.registerEntity(sessionTemplate.getConfiguration(), entity);
+            var mapper = mapping.getConstructor(PlusSql.class).newInstance(sql);
             var service =
                     loader.loadClass("cn.shuxiang.room.generated.service.TestDonationsService");
             var implementation =
@@ -135,7 +142,7 @@ class GeneratorTest extends ApiSupport {
             var impl =
                     implementation
                             .getConstructor(RoomSupport.class, mapping)
-                            .newInstance(support, sessionTemplate.getMapper(mapping));
+                            .newInstance(support, mapper);
             var component = cl.getConstructor(service).newInstance(impl);
             var account = db.one("select id,auth_version from app_user where username='admin'");
             var actor = auth.restore(account.id(), account.num("authVersion"));
