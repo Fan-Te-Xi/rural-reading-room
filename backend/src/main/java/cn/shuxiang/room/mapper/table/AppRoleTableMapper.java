@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.entity.AppRole;
 
@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
 
 /** 按角色代码读取和维护权限。 */
-public interface AppRoleMapper extends BaseMapper<AppRole> {
+public interface AppRoleTableMapper extends BaseMapper<AppRole> {
     /** 先显示系统内置角色，再按角色代码排序。 */
     default List<AppRole> listForAdmin() {
         return selectList(

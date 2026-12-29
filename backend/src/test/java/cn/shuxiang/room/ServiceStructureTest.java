@@ -15,6 +15,26 @@ class ServiceStructureTest {
     private static final String SERVICE = "cn.shuxiang.room.service";
     private static final String IMPLEMENTATION = SERVICE + ".impl";
 
+    /** 每个服务实现只注入自己的业务 Mapper，单表接口由业务 Mapper 复用。 */
+    @Test
+    void eachServiceUsesItsMatchingMapper() throws Exception {
+        String root = "cn.shuxiang.room.mapper";
+        var mappers = classesIn(root);
+        var services = classesIn(IMPLEMENTATION);
+        assertThat(mappers).hasSameSizeAs(services);
+        for (var service : services) {
+            var name = service.getSimpleName().replaceFirst("ServiceImpl$", "Mapper");
+            var expected = Class.forName(root + "." + name);
+            assertThat(mappers).contains(expected);
+            var dependencies = java.util.Arrays.stream(service.getDeclaredConstructors())
+                    .flatMap(c -> java.util.Arrays.stream(c.getParameterTypes()))
+                    .filter(type -> type.getPackageName().startsWith(root))
+                    .map(Class::getName)
+                    .toList();
+            assertThat(dependencies).as(service.getName()).containsExactly(expected.getName());
+        }
+    }
+
     /** service 只放接口，每个接口在 impl 中有一个同名加 Impl 后缀的实现。 */
     @Test
     void serviceInterfacesAndImplementationsMatch() throws Exception {

@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.AuditLog;
@@ -10,7 +10,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import java.util.Map;
 
 /** 记录系统操作并分页查询审计日志。 */
-public interface AuditMapper extends BaseMapper<AuditLog> {
+public interface AuditLogTableMapper extends BaseMapper<AuditLog> {
     /** 按操作名称、操作人或目标搜索日志，最新的排在前面。 */
     default Page<Row> logs(Page<Row> page, String term) {
         var query =

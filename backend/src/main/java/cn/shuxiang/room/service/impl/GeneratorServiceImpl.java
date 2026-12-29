@@ -5,10 +5,10 @@ import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.dto.form.FormFieldDTO;
 import cn.shuxiang.room.dto.generator.GenerateRequest;
 import cn.shuxiang.room.exception.Problem;
+import cn.shuxiang.room.mapper.GeneratorMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.GeneratorService;
 
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
@@ -46,20 +46,14 @@ public class GeneratorServiceImpl implements GeneratorService {
     private static final java.util.regex.Pattern SLOT =
             java.util.regex.Pattern.compile("@@([a-z]+)@@");
 
-    public GeneratorServiceImpl(RoomSupport db) throws IOException {
+    public GeneratorServiceImpl(RoomSupport db, GeneratorMapper mapper) throws IOException {
         this.db = db;
-        controller = template("controller");
-        serviceTemplate = template("service");
-        serviceImplTemplate = template("service-impl");
-        mapperTemplate = template("mapper");
-        entityTemplate = template("entity");
-        page = template("page");
-    }
-
-    /** 只从应用自带的 codegen 目录读取固定模板，用户输入不会被当成文件路径。 */
-    private static String template(String name) throws IOException {
-        return new ClassPathResource("codegen/" + name + ".tpl")
-                .getContentAsString(StandardCharsets.UTF_8);
+        controller = mapper.template("controller");
+        serviceTemplate = mapper.template("service");
+        serviceImplTemplate = mapper.template("service-impl");
+        mapperTemplate = mapper.template("mapper");
+        entityTemplate = mapper.template("entity");
+        page = mapper.template("page");
     }
 
     /** 只替换模板定义的占位符，按字面值插入生成内容，避免替换文本中的特殊字符被再次解释。 */
@@ -121,13 +115,14 @@ public class GeneratorServiceImpl implements GeneratorService {
                     };
             String suffix = "V" + alias.substring(1);
             // 将表单标题写成字段注释，转义可能改变 Java 注释含义的字符。
-            String label = f.label()
-                    .replace("&", "&amp;")
-                    .replace("<", "&lt;")
-                    .replace(">", "&gt;")
-                    .replace("\\", "&#92;")
-                    .replace("*/", "*&#47;")
-                    .replace("@", "&#64;");
+            String label =
+                    f.label()
+                            .replace("&", "&amp;")
+                            .replace("<", "&lt;")
+                            .replace(">", "&gt;")
+                            .replace("\\", "&#92;")
+                            .replace("*/", "*&#47;")
+                            .replace("@", "&#64;");
             properties.add("    /** " + label + " */");
             properties.add(
                     "    @TableField(\""

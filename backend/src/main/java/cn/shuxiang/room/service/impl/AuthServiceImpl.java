@@ -5,19 +5,13 @@ import cn.shuxiang.room.dto.auth.LoginRequest;
 import cn.shuxiang.room.dto.auth.PasswordRequest;
 import cn.shuxiang.room.dto.auth.SessionResponse;
 import cn.shuxiang.room.entity.AppUser;
-import cn.shuxiang.room.entity.Member;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.AppRoleMapper;
 import cn.shuxiang.room.mapper.AuthMapper;
-import cn.shuxiang.room.mapper.InstallInfoMapper;
-import cn.shuxiang.room.mapper.MemberMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.security.LoginAttemptLimiter;
 import cn.shuxiang.room.security.PasswordPolicy;
 import cn.shuxiang.room.security.SecurityConfig;
 import cn.shuxiang.room.service.AuthService;
-
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -34,20 +28,11 @@ import java.util.*;
 /** 登录认证、会话和密码管理。由 AuthController 传入已校验的参数。 */
 @Service
 public class AuthServiceImpl implements AuthService {
-    /** 根据角色代码查询角色名称和最新权限。 */
-    private final AppRoleMapper roles;
-
-    /** 检查登录用户绑定的借阅证是否有效。 */
-    private final MemberMapper members;
-
-    /** 检查数据库是否已完成初始化。 */
-    private final InstallInfoMapper installations;
+    /** 本模块的数据访问入口。 */
+    private final AuthMapper mapper;
 
     /** 读取书屋信息、获取当前时间并记录登录操作。 */
     private final RoomSupport db;
-
-    /** 查询用户账号、核对登录版本并更新密码摘要。 */
-    private final AuthMapper mapper;
 
     /** 核对登录密码并为新密码生成摘要。 */
     private final PasswordEncoder encoder;
@@ -62,16 +47,10 @@ public class AuthServiceImpl implements AuthService {
     private final LoginAttemptLimiter attempts = new LoginAttemptLimiter();
 
     public AuthServiceImpl(
-            AppRoleMapper roles,
-            MemberMapper members,
-            InstallInfoMapper installations,
             AuthMapper mapper,
             RoomSupport db,
             PasswordEncoder encoder,
             @Value("${room.demo}") boolean demo) {
-        this.roles = roles;
-        this.members = members;
-        this.installations = installations;
         this.mapper = mapper;
         this.db = db;
         this.encoder = encoder;
@@ -82,8 +61,7 @@ public class AuthServiceImpl implements AuthService {
     /** 供启动脚本和运行检查使用，客户端只需要判断服务是否可用。 */
     @Override
     public Map<String, String> health() {
-        if (!installations.installed())
-            throw new Problem(HttpStatus.SERVICE_UNAVAILABLE, "书屋正在初始化");
+        if (!mapper.installed()) throw new Problem(HttpStatus.SERVICE_UNAVAILABLE, "书屋正在初始化");
         return Map.of("status", "UP");
     }
 
@@ -106,19 +84,7 @@ public class AuthServiceImpl implements AuthService {
         String key = request.getRemoteAddr() + "|" + username;
         attempts.count(key, db.instant());
         // 仅登录和改密时显式读取密码摘要。
-        AppUser user =
-                mapper.selectOne(
-                        Wrappers.<AppUser>lambdaQuery()
-                                .select(
-                                        AppUser::getId,
-                                        AppUser::getUsername,
-                                        AppUser::getDisplayName,
-                                        AppUser::getRoleCode,
-                                        AppUser::getMemberId,
-                                        AppUser::getAuthVersion,
-                                        AppUser::getPasswordHash)
-                                .eq(AppUser::getUsername, username)
-                                .eq(AppUser::getActive, true));
+        AppUser user = mapper.loginUser(username);
         Actor actor = identity(user);
         // 没有对应账号时也执行一次密码比对，失败时统一返回相同提示。
         String hash = actor == null ? dummy : user.getPasswordHash();
@@ -142,23 +108,14 @@ public class AuthServiceImpl implements AuthService {
     /** 会话版本失效或账号被停用时，不再恢复该身份。 */
     @Override
     public Actor restore(long id, long version) {
-        return identity(
-                mapper.selectOne(
-                        Wrappers.<AppUser>lambdaQuery()
-                                .eq(AppUser::getId, id)
-                                .eq(AppUser::getAuthVersion, version)
-                                .eq(AppUser::getActive, true)));
+        return identity(mapper.sessionUser(id, version));
     }
 
     /** 登录和刷新会话都要核对绑定的借阅证与最新角色权限。 */
     private Actor identity(AppUser user) {
         if (user == null) return null;
-        if (user.getMemberId() != null
-                && !members.exists(
-                        Wrappers.<Member>lambdaQuery()
-                                .eq(Member::getId, user.getMemberId())
-                                .eq(Member::getActive, true))) return null;
-        var role = roles.selectById(user.getRoleCode());
+        if (user.getMemberId() != null && !mapper.activeMember(user.getMemberId())) return null;
+        var role = mapper.findAppRole(user.getRoleCode());
         return role == null ? null : Actor.from(user, role);
     }
 
@@ -174,25 +131,15 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public void password(Actor actor, PasswordRequest data, HttpServletRequest request) {
         PasswordPolicy.validate(data.next());
-        AppUser user =
-                Problem.require(
-                        mapper.selectOne(
-                                Wrappers.<AppUser>lambdaQuery()
-                                        .select(AppUser::getPasswordHash, AppUser::getAuthVersion)
-                                        .eq(AppUser::getId, actor.id())
-                                        .last("FOR UPDATE")));
+        AppUser user = Problem.require(mapper.lockPassword(actor.id()));
         Problem.check(
                 data.current().getBytes(StandardCharsets.UTF_8).length <= 72
                         && encoder.matches(data.current(), user.getPasswordHash()),
                 "当前密码不正确");
         Problem.check(!data.current().equals(data.next()), "新密码与当前密码相同");
         Problem.changed(
-                mapper.update(
-                        Wrappers.<AppUser>lambdaUpdate()
-                                .set(AppUser::getPasswordHash, encoder.encode(data.next()))
-                                .setIncrBy(AppUser::getAuthVersion, 1)
-                                .eq(AppUser::getId, actor.id())
-                                .eq(AppUser::getAuthVersion, user.getAuthVersion())));
+                mapper.updatePassword(
+                        encoder.encode(data.next()), actor.id(), user.getAuthVersion()));
         db.audit(actor, "修改密码", actor.username());
         request.getSession().invalidate();
     }

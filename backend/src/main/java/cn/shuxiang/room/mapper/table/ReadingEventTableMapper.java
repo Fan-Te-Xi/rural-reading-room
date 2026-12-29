@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.ReadingEvent;
@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** 管理阅读活动及其报名统计。 */
-public interface ReadingEventMapper extends BaseMapper<ReadingEvent> {
+public interface ReadingEventTableMapper extends BaseMapper<ReadingEvent> {
     /** 先锁活动，再检查剩余名额。 */
     default ReadingEvent lock(long id) {
         return selectOne(

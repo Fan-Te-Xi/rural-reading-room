@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.entity.Copy;
 
@@ -8,7 +8,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import java.util.List;
 
 /** 馆藏实物映射。copy 中每行代表手里的一册书，条码唯一。 */
-public interface CopyMapper extends BaseMapper<Copy> {
+public interface CopyTableMapper extends BaseMapper<Copy> {
 
     /** 列出书目下的每一册，供借出弹窗选择。 */
     default List<Copy> copies(long bookId) {

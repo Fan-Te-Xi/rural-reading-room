@@ -1,7 +1,7 @@
 package cn.shuxiang.room.bootstrap;
 
-import cn.shuxiang.room.mapper.AppRoleMapper;
-import cn.shuxiang.room.mapper.AuthMapper;
+import cn.shuxiang.room.mapper.table.AppRoleTableMapper;
+import cn.shuxiang.room.mapper.table.AppUserTableMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngineService;
 
@@ -14,10 +14,10 @@ import java.util.*;
 @Component
 class DemoData {
     /** 查询演示馆员的账号资料。 */
-    private final AuthMapper users;
+    private final AppUserTableMapper users;
 
     /** 查询演示馆员的角色名称和权限。 */
-    private final AppRoleMapper roles;
+    private final AppRoleTableMapper roles;
 
     /** 写入用于演示的业务数据。 */
     private final SeedStore db;
@@ -25,7 +25,11 @@ class DemoData {
     /** 为演示活动和表单创建审批申请。 */
     private final FlowEngineService engine;
 
-    DemoData(AuthMapper users, AppRoleMapper roles, SeedStore db, FlowEngineService engine) {
+    DemoData(
+            AppUserTableMapper users,
+            AppRoleTableMapper roles,
+            SeedStore db,
+            FlowEngineService engine) {
         this.users = users;
         this.roles = roles;
 

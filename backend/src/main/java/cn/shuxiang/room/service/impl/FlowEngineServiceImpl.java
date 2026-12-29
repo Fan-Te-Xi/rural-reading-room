@@ -4,19 +4,10 @@ import cn.shuxiang.room.common.RoomSupport;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.entity.FlowHistory;
 import cn.shuxiang.room.entity.FlowInstance;
-import cn.shuxiang.room.entity.ReadingEvent;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.AppRoleMapper;
-import cn.shuxiang.room.mapper.AuthMapper;
 import cn.shuxiang.room.mapper.FlowEngineMapper;
-import cn.shuxiang.room.mapper.FlowHistoryMapper;
-import cn.shuxiang.room.mapper.FlowMapper;
-import cn.shuxiang.room.mapper.FormEntryMapper;
-import cn.shuxiang.room.mapper.ReadingEventMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngineService;
-
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,45 +19,13 @@ import java.util.Set;
 /** 活动与表单共用的顺序审批引擎。每次发起都复制节点与业务内容，后来修改模板不会改变在办任务。 */
 @Service
 public class FlowEngineServiceImpl implements FlowEngineService {
-    /** 统计当前步骤有资格审批的用户数量。 */
-    private final AuthMapper users;
-
-    /** 核对每个审批角色是否拥有审批权限。 */
-    private final AppRoleMapper roles;
-
-    /** 读取并锁定本次申请使用的审批模板。 */
-    private final FlowMapper templates;
-
-    /** 记录申请发起和每一步审批的处理结果。 */
-    private final FlowHistoryMapper historyMapper;
-
-    /** 审批结束时核对活动时间并更新活动状态。 */
-    private final ReadingEventMapper events;
-
-    /** 审批结束时更新表单填报记录的状态。 */
-    private final FormEntryMapper entries;
+    /** 本模块的数据访问入口。 */
+    private final FlowEngineMapper mapper;
 
     /** 处理审批内容的 JSON 转换、办理时间和操作日志。 */
     private final RoomSupport db;
 
-    /** 保存审批申请并更新当前步骤和审批结果。 */
-    private final FlowEngineMapper mapper;
-
-    public FlowEngineServiceImpl(
-            AuthMapper users,
-            AppRoleMapper roles,
-            FlowMapper templates,
-            FlowHistoryMapper historyMapper,
-            ReadingEventMapper events,
-            FormEntryMapper entries,
-            FlowEngineMapper mapper,
-            RoomSupport db) {
-        this.users = users;
-        this.roles = roles;
-        this.templates = templates;
-        this.historyMapper = historyMapper;
-        this.events = events;
-        this.entries = entries;
+    public FlowEngineServiceImpl(FlowEngineMapper mapper, RoomSupport db) {
 
         this.mapper = mapper;
         this.db = db;
@@ -77,7 +36,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
     public List<FlowNodeDTO> validate(List<FlowNodeDTO> nodes) {
         Problem.check(nodes != null && !nodes.isEmpty() && nodes.size() <= 10, "请设置 1 至 10 个审批节点");
         for (FlowNodeDTO n : nodes) {
-            var role = roles.selectById(n.role());
+            var role = mapper.findAppRole(n.role());
             Problem.check(
                     role != null
                             && Arrays.asList(role.getPermissions().split(","))
@@ -108,12 +67,12 @@ public class FlowEngineServiceImpl implements FlowEngineService {
             String title,
             Object payload) {
         // 送审时读取并保存当前模板。以后管理员调整审批顺序，已经送审的申请仍沿用旧顺序。
-        var template = Problem.require(templates.lockTemplate(templateId));
+        var template = Problem.require(mapper.lockTemplate(templateId));
         Problem.check(
                 template.getEnabled() && purpose.equals(template.getPurpose()), "流程不可用或与业务不匹配");
         var nodes = validate(db.decodeList(template.getNodes(), FlowNodeDTO.class));
         for (FlowNodeDTO n : nodes) {
-            long eligible = users.reviewers(n.role(), n.allowSelf(), actor.id());
+            long eligible = mapper.reviewers(n.role(), n.allowSelf(), actor.id());
             Problem.check(eligible > 0, "“" + n.name() + "”没有可审批的账号，请联系管理员配置");
         }
         FlowInstance instance = new FlowInstance();
@@ -131,7 +90,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
         instance.setCreatedAt(db.now());
         instance.setPayload(db.encode(payload));
         instance.setAllowSelf(nodes.get(0).allowSelf());
-        Problem.changed(mapper.insert(instance));
+        Problem.changed(mapper.insertFlowInstance(instance));
         long id = instance.getId();
         history(id, 0, "发起申请", "START", actor.id(), "");
         db.audit(actor, "发起审批", title);
@@ -149,7 +108,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
         history.setActorId(userId);
         history.setCommentText(comment);
         history.setCreatedAt(db.now());
-        Problem.changed(historyMapper.insert(history));
+        Problem.changed(mapper.insertFlowHistory(history));
     }
 
     /** 审核人必须同时满足权限、当前分派角色、自审规则和待办状态四项条件。 */
@@ -189,13 +148,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
         history(id, step, current.name(), action, actor.id(), comment);
         // 节点编号从 1 开始，数组下标从 0 开始。当前编号 step 刚好是下一个节点的数组下标。
         if ("APPROVE".equals(action) && step < nodes.size()) {
-            Problem.changed(
-                    mapper.update(
-                            Wrappers.<FlowInstance>lambdaUpdate()
-                                    .set(FlowInstance::getStepNo, step + 1)
-                                    .set(FlowInstance::getAssignedRole, nodes.get(step).role())
-                                    .set(FlowInstance::getAllowSelf, nodes.get(step).allowSelf())
-                                    .eq(FlowInstance::getId, id)));
+            Problem.changed(mapper.advance(step, nodes.get(step), id));
         } else {
             String state =
                     switch (action) {
@@ -205,13 +158,7 @@ public class FlowEngineServiceImpl implements FlowEngineService {
                     };
             // 业务回写与流程办结共用事务。若活动过期无法发布，本次审批历史也一并撤销。
             finishBusiness(flow, state);
-            Problem.changed(
-                    mapper.update(
-                            Wrappers.<FlowInstance>lambdaUpdate()
-                                    .set(FlowInstance::getState, state)
-                                    .set(FlowInstance::getFinishedAt, db.now())
-                                    .set(FlowInstance::getAssignedRole, null)
-                                    .eq(FlowInstance::getId, id)));
+            Problem.changed(mapper.finish(state, db.now(), id));
         }
         db.audit(
                 actor,
@@ -235,18 +182,12 @@ public class FlowEngineServiceImpl implements FlowEngineService {
                             default -> "REJECTED";
                         };
                 if (state.equals("APPROVED")) {
-                    var event = Problem.require(events.lock(objectId));
+                    var event = Problem.require(mapper.lock(objectId));
                     Problem.check(db.now().isBefore(event.getEndsAt()), "活动时间已过，请驳回后调整场次");
                 }
-                Problem.changed(
-                        events.update(
-                                Wrappers.<ReadingEvent>lambdaUpdate()
-                                        .set(ReadingEvent::getState, target)
-                                        .setIncrBy(ReadingEvent::getRev, 1)
-                                        .eq(ReadingEvent::getId, objectId)
-                                        .eq(ReadingEvent::getState, "PENDING")));
+                Problem.changed(mapper.completeEvent(target, objectId));
             }
-            case "FORM" -> Problem.changed(entries.complete(objectId, state));
+            case "FORM" -> Problem.changed(mapper.complete(objectId, state));
             default -> throw new IllegalStateException("Unknown workflow purpose");
         }
     }

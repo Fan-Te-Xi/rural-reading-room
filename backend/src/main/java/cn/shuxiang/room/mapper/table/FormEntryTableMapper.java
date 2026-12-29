@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.FormEntry;
@@ -12,7 +12,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.apache.ibatis.annotations.Param;
 
 /** 保存填报答案及审批状态。 */
-public interface FormEntryMapper extends BaseMapper<FormEntry> {
+public interface FormEntryTableMapper extends BaseMapper<FormEntry> {
     /** 普通用户只能看自己的填报记录，表单设计者可查看所有人的记录。 */
     default Page<Row> searchEntries(Page<Row> page, boolean editor, long actorId, Long formId) {
         var query =

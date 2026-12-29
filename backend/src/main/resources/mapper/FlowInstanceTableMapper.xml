@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="cn.shuxiang.room.mapper.FlowEngineMapper">
+<mapper namespace="cn.shuxiang.room.mapper.table.FlowInstanceTableMapper">
     <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
     <select id="summaries" resultType="cn.shuxiang.room.common.Row">
         SELECT f.id, f.title, f.template_id, f.template_rev, f.flow_name, f.purpose, f.object_id,

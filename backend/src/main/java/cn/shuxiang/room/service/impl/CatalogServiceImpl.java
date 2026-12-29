@@ -8,19 +8,13 @@ import cn.shuxiang.room.dto.catalog.AddCopiesRequest;
 import cn.shuxiang.room.dto.catalog.BookRequest;
 import cn.shuxiang.room.dto.catalog.CopyStateRequest;
 import cn.shuxiang.room.dto.catalog.MemberRequest;
-import cn.shuxiang.room.entity.AppUser;
 import cn.shuxiang.room.entity.Book;
 import cn.shuxiang.room.entity.Copy;
 import cn.shuxiang.room.entity.Member;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.AuthMapper;
-import cn.shuxiang.room.mapper.BookMapper;
-import cn.shuxiang.room.mapper.CopyMapper;
-import cn.shuxiang.room.mapper.MemberMapper;
+import cn.shuxiang.room.mapper.CatalogMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.CatalogService;
-
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,32 +24,15 @@ import java.util.*;
 /** 书目、复本及读者档案管理。由 CatalogController 传入已校验的参数。 */
 @Service
 public class CatalogServiceImpl implements CatalogService {
-    /** 停用借阅证时让关联账号的旧登录会话失效。 */
-    private final AuthMapper users;
-
-    /** 查询和保存图书的书目信息。 */
-    private final BookMapper bookMapper;
-
-    /** 管理每册书的馆藏码、入库记录和在架状态。 */
-    private final CopyMapper copyMapper;
-
-    /** 查询和维护读者资料及借阅证。 */
-    private final MemberMapper memberMapper;
+    /** 本模块的数据访问入口。 */
+    private final CatalogMapper mapper;
 
     /** 获取入库和办证时间并记录操作日志。 */
     private final RoomSupport db;
 
-    public CatalogServiceImpl(
-            AuthMapper users,
-            BookMapper bookMapper,
-            CopyMapper copyMapper,
-            MemberMapper memberMapper,
-            RoomSupport db) {
-        this.users = users;
+    public CatalogServiceImpl(CatalogMapper mapper, RoomSupport db) {
 
-        this.bookMapper = bookMapper;
-        this.copyMapper = copyMapper;
-        this.memberMapper = memberMapper;
+        this.mapper = mapper;
         this.db = db;
     }
 
@@ -63,7 +40,7 @@ public class CatalogServiceImpl implements CatalogService {
     @Override
     public PageResult books(String q, String category, boolean available, int page, int size) {
         return PageResult.from(
-                bookMapper.books(
+                mapper.books(
                         PageResult.request(page, size),
                         RoomSupport.search(q),
                         category,
@@ -73,14 +50,14 @@ public class CatalogServiceImpl implements CatalogService {
     /** 从已登记的书目中取分类，让检索下拉框和实际库存共用同一份分类。 */
     @Override
     public List<String> categories() {
-        return bookMapper.categories();
+        return mapper.categories();
     }
 
     /** 传入的是书目编号。返回书目信息及其所有实物条码，供借书弹窗选定具体一册。 */
     @Override
     public Row book(long id) {
-        Row result = Problem.require(bookMapper.detail(id));
-        result.put("copies", copyMapper.copies(id));
+        Row result = Problem.require(mapper.findBook(id));
+        result.put("copies", mapper.copies(id));
         return result;
     }
 
@@ -90,7 +67,7 @@ public class CatalogServiceImpl implements CatalogService {
     public Row addBook(Actor actor, BookRequest input) {
         Book book = bookFrom(input);
         book.setCreatedAt(db.now());
-        Problem.changed(bookMapper.insert(book));
+        Problem.changed(mapper.insertBook(book));
         long id = book.getId();
         insertCopies(id, input.quantity() == null ? 1 : input.quantity(), "");
         db.audit(actor, "图书入库", input.title());
@@ -104,7 +81,7 @@ public class CatalogServiceImpl implements CatalogService {
         Book book = bookFrom(input);
         book.setId(id);
         book.setRev(input.rev());
-        Problem.changed(bookMapper.edit(book));
+        Problem.changed(mapper.editBook(book));
         db.audit(actor, "编辑书目", input.title());
         return book(id);
     }
@@ -113,7 +90,7 @@ public class CatalogServiceImpl implements CatalogService {
     @Transactional
     @Override
     public Row addCopies(long id, Actor actor, AddCopiesRequest data) {
-        Problem.require(bookMapper.lockBook(id));
+        Problem.require(mapper.lockBook(id));
         insertCopies(id, data.quantity(), Text.clean(data.barcode()).toUpperCase(Locale.ROOT));
         db.audit(actor, "新增馆藏", "书目 #" + id + "，" + data.quantity() + " 册");
         return book(id);
@@ -128,8 +105,7 @@ public class CatalogServiceImpl implements CatalogService {
             Problem.check(!barcode.matches("TS\\d+-\\d+"), "TS 加编号为系统保留格式，请换一个馆藏码");
         }
         // 统计时包含已注销的复本，下一册继续递增，避免重复使用历史馆藏码。
-        long index =
-                copyMapper.selectCount(Wrappers.<Copy>lambdaQuery().eq(Copy::getBookId, bookId));
+        long index = mapper.copyCount(bookId);
         for (int i = 1; i <= quantity; i++) {
             String code =
                     barcode.isEmpty()
@@ -139,7 +115,7 @@ public class CatalogServiceImpl implements CatalogService {
             item.setBookId(bookId);
             item.setBarcode(code);
             item.setCreatedAt(db.now());
-            Problem.changed(copyMapper.insert(item));
+            Problem.changed(mapper.insertCopy(item));
         }
     }
 
@@ -147,9 +123,9 @@ public class CatalogServiceImpl implements CatalogService {
     @Transactional
     @Override
     public void state(long id, Actor actor, CopyStateRequest data) {
-        Copy copy = Problem.require(copyMapper.lockCopy(id));
+        Copy copy = Problem.require(mapper.lockCopy(id));
         Problem.check(!"ON_LOAN".equals(copy.getState()), "借出中的书请先办理归还");
-        Problem.changed(copyMapper.updateState(id, data.state()));
+        Problem.changed(mapper.updateState(id, data.state()));
         db.audit(actor, "调整馆藏状态", copy.getBarcode() + " → " + data.state());
     }
 
@@ -158,7 +134,7 @@ public class CatalogServiceImpl implements CatalogService {
     public PageResult members(String q, String state, int page, int size) {
         Problem.check(Set.of("active", "disabled", "all").contains(state), "未知读者状态");
         return PageResult.from(
-                memberMapper.members(
+                mapper.members(
                         PageResult.request(page, size), RoomSupport.search(q), state, db.today()));
     }
 
@@ -168,10 +144,10 @@ public class CatalogServiceImpl implements CatalogService {
     public Row addMember(Actor actor, MemberRequest m) {
         Member reader = readerFrom(m);
         reader.setJoinedOn(db.today());
-        Problem.changed(memberMapper.insert(reader));
+        Problem.changed(mapper.insertMember(reader));
         long id = reader.getId();
         db.audit(actor, "读者办证", m.cardNo());
-        return Problem.require(memberMapper.detail(id, db.today()));
+        return Problem.require(mapper.findMember(id, db.today()));
     }
 
     /** 按版本修改读者资料与借阅证状态，历史借阅仍关联原读者编号。 */
@@ -181,15 +157,11 @@ public class CatalogServiceImpl implements CatalogService {
         Member reader = readerFrom(m);
         reader.setId(id);
         reader.setRev(m.rev());
-        Problem.changed(memberMapper.edit(reader));
+        Problem.changed(mapper.editMember(reader));
         // 停用借阅证时同步作废关联账号的旧会话。
-        if (!m.active())
-            users.update(
-                    Wrappers.<AppUser>lambdaUpdate()
-                            .setIncrBy(AppUser::getAuthVersion, 1)
-                            .eq(AppUser::getMemberId, id));
+        if (!m.active()) mapper.invalidateSessions(id);
         db.audit(actor, "编辑读者", m.cardNo());
-        return Problem.require(memberMapper.detail(id, db.today()));
+        return Problem.require(mapper.findMember(id, db.today()));
     }
 
     /** 只接收允许编辑的字段，主键、入库时间和版本由各业务方法单独控制。 */

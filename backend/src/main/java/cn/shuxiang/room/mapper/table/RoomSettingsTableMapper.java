@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.entity.RoomSettings;
 
@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 /** 读取或修改编号为 1 的书屋设置。 */
-public interface RoomSettingsMapper extends BaseMapper<RoomSettings> {
+public interface RoomSettingsTableMapper extends BaseMapper<RoomSettings> {
     /** 全馆共用一套借阅规则，固定读取编号为 1 的记录。 */
     default RoomSettings current() {
         return selectById(1);

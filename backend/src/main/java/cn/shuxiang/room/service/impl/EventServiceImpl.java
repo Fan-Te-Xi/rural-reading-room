@@ -11,14 +11,10 @@ import cn.shuxiang.room.dto.event.SubmitEventRequest;
 import cn.shuxiang.room.entity.ReadingEvent;
 import cn.shuxiang.room.entity.Signup;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.MemberMapper;
-import cn.shuxiang.room.mapper.ReadingEventMapper;
-import cn.shuxiang.room.mapper.SignupMapper;
+import cn.shuxiang.room.mapper.EventMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.EventService;
 import cn.shuxiang.room.service.FlowEngineService;
-
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -30,14 +26,8 @@ import java.util.*;
 /** 阅读活动发布、报名与签到。由 EventController 传入已校验的参数。 */
 @Service
 public class EventServiceImpl implements EventService {
-    /** 查询活动资料并更新活动状态。 */
-    private final ReadingEventMapper readingEventMapper;
-
-    /** 管理活动报名、取消报名和签到记录。 */
-    private final SignupMapper signupMapper;
-
-    /** 报名前核对读者的借阅证状态。 */
-    private final MemberMapper memberMapper;
+    /** 本模块的数据访问入口。 */
+    private final EventMapper mapper;
 
     /** 发起阅读活动的发布审批。 */
     private final FlowEngineService engine;
@@ -45,16 +35,9 @@ public class EventServiceImpl implements EventService {
     /** 获取活动办理时间并记录操作日志。 */
     private final RoomSupport db;
 
-    public EventServiceImpl(
-            ReadingEventMapper readingEventMapper,
-            SignupMapper signupMapper,
-            MemberMapper memberMapper,
-            FlowEngineService engine,
-            RoomSupport db) {
-        this.readingEventMapper = readingEventMapper;
-        this.signupMapper = signupMapper;
-        this.memberMapper = memberMapper;
+    public EventServiceImpl(EventMapper mapper, FlowEngineService engine, RoomSupport db) {
         this.engine = engine;
+        this.mapper = mapper;
         this.db = db;
     }
 
@@ -63,7 +46,7 @@ public class EventServiceImpl implements EventService {
     public PageResult list(Actor actor, String q, String state, boolean mine, int page, int size) {
         PageResult result =
                 PageResult.from(
-                        readingEventMapper.events(
+                        mapper.events(
                                 PageResult.request(page, size),
                                 RoomSupport.search(q),
                                 state,
@@ -71,7 +54,7 @@ public class EventServiceImpl implements EventService {
                                 mine ? actor.readerId() : null,
                                 db.now()));
         if (actor.memberId() != null) {
-            var mineRows = signupMapper.forReader(actor.memberId());
+            var mineRows = mapper.forReader(actor.memberId());
             Map<Long, Signup> byEvent = new HashMap<>();
             mineRows.forEach(row -> byEvent.put(row.getEventId(), row));
             result.items()
@@ -92,10 +75,10 @@ public class EventServiceImpl implements EventService {
         validate(e);
         ReadingEvent draft = draftFrom(e);
         draft.setCreatorId(actor.id());
-        Problem.changed(readingEventMapper.insert(draft));
+        Problem.changed(mapper.insertReadingEvent(draft));
         long id = draft.getId();
         db.audit(actor, "新建阅读活动", e.title());
-        return Problem.require(readingEventMapper.detail(id));
+        return Problem.require(mapper.detail(id));
     }
 
     /** 核对版本及可编辑状态再更新活动，防止旧页面覆盖已经送审的内容。 */
@@ -106,18 +89,18 @@ public class EventServiceImpl implements EventService {
         ReadingEvent draft = draftFrom(e);
         draft.setId(id);
         draft.setRev(e.rev());
-        Problem.changed(readingEventMapper.edit(draft));
+        Problem.changed(mapper.edit(draft));
         db.audit(actor, "修改阅读活动", e.title());
-        return Problem.require(readingEventMapper.detail(id));
+        return Problem.require(mapper.detail(id));
     }
 
     /** 锁定并核对活动，发起 EVENT 流程。申请与待审状态在同一事务提交，返回审批实例编号。 */
     @Transactional
     @Override
     public Map<String, Long> submit(long id, Actor actor, SubmitEventRequest s) {
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
         Problem.check(event.getEndsAt().isAfter(db.now()), "活动时间已过，请调整场次");
-        Problem.changed(readingEventMapper.submit(id, s.rev()));
+        Problem.changed(mapper.submit(id, s.rev()));
         long flow = engine.start(actor, s.flowId(), "EVENT", id, event.getTitle(), event);
         return Map.of("flowId", flow);
     }
@@ -126,9 +109,9 @@ public class EventServiceImpl implements EventService {
     @Transactional
     @Override
     public void cancel(long id, Actor actor) {
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
-        Problem.check(signupMapper.attendedCount(id) == 0, "已有读者签到，请选择结束活动");
-        Problem.changed(readingEventMapper.cancel(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
+        Problem.check(mapper.attendedCount(id) == 0, "已有读者签到，请选择结束活动");
+        Problem.changed(mapper.cancel(id));
         db.audit(actor, "取消活动", event.getTitle());
     }
 
@@ -136,16 +119,16 @@ public class EventServiceImpl implements EventService {
     @Transactional
     @Override
     public void finish(long id, Actor actor) {
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
         Problem.check(!db.now().isBefore(event.getStartsAt()), "活动尚未开始");
-        Problem.changed(readingEventMapper.finish(id));
+        Problem.changed(mapper.finish(id));
         db.audit(actor, "结束活动", event.getTitle());
     }
 
     /** 按活动编号查询名单，联查借阅证、报名时间和签到时间。需要签到管理权限。 */
     @Override
     public List<Row> signups(long id) {
-        return signupMapper.signups(id);
+        return mapper.signups(id);
     }
 
     /** 导出指定场次的签到名单并留痕。导出权限和查看活动权限分开控制。 */
@@ -175,22 +158,18 @@ public class EventServiceImpl implements EventService {
         }
         Problem.check(member != null, "请先选择读者");
         // 先锁定活动行，再判断剩余名额。第二个请求必须等第一个提交后才能重新计数。
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
         Problem.check(
                 "PUBLISHED".equals(event.getState()) && db.now().isBefore(event.getEndsAt()),
                 "不在报名时间内");
-        Problem.check(Problem.require(memberMapper.lockActive(member)), "借阅证已停用");
-        if (signupMapper.exists(
-                Wrappers.<Signup>lambdaQuery()
-                        .eq(Signup::getEventId, id)
-                        .eq(Signup::getMemberId, member))) throw Problem.conflict("该读者已报名");
-        if (signupMapper.selectCount(Wrappers.<Signup>lambdaQuery().eq(Signup::getEventId, id))
-                >= event.getCapacity()) throw Problem.conflict("名额已满");
+        Problem.check(Problem.require(mapper.lockActive(member)), "借阅证已停用");
+        if (mapper.alreadyRegistered(id, member)) throw Problem.conflict("该读者已报名");
+        if (mapper.signupCount(id) >= event.getCapacity()) throw Problem.conflict("名额已满");
         Signup entry = new Signup();
         entry.setEventId(id);
         entry.setMemberId(member);
         entry.setRegisteredAt(db.now());
-        Problem.changed(signupMapper.insert(entry));
+        Problem.changed(mapper.insertSignup(entry));
         long signup = entry.getId();
         db.audit(actor, "活动报名", event.getTitle() + " / 读者 #" + member);
         return Map.of("id", signup);
@@ -201,11 +180,11 @@ public class EventServiceImpl implements EventService {
     @Override
     public void remove(long id, long memberId, Actor actor) {
         Problem.allow(actor.can("event.attend") || Objects.equals(actor.memberId(), memberId));
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
         Problem.check(
                 "PUBLISHED".equals(event.getState()) && db.now().isBefore(event.getEndsAt()),
                 "报名已关闭");
-        Problem.changed(signupMapper.cancelSignup(id, memberId));
+        Problem.changed(mapper.cancelSignup(id, memberId));
         db.audit(actor, "取消报名", event.getTitle() + " / 读者 #" + memberId);
     }
 
@@ -213,7 +192,7 @@ public class EventServiceImpl implements EventService {
     @Transactional
     @Override
     public void checkIn(long id, long memberId, Actor actor) {
-        ReadingEvent event = Problem.require(readingEventMapper.lock(id));
+        ReadingEvent event = Problem.require(mapper.lock(id));
         LocalDateTime now = db.now();
         Problem.check(
                 "PUBLISHED".equals(event.getState())
@@ -221,7 +200,7 @@ public class EventServiceImpl implements EventService {
                         && !now.isAfter(event.getEndsAt()),
                 "签到时间为活动开始前 30 分钟至活动结束");
         // 报名 18 人、签到 6 人时，再给一人签到，结果应是报名 18 人、签到 7 人。
-        Problem.changed(signupMapper.checkIn(id, memberId, now));
+        Problem.changed(mapper.checkIn(id, memberId, now));
         db.audit(actor, "活动签到", event.getTitle() + " / 读者 #" + memberId);
     }
 

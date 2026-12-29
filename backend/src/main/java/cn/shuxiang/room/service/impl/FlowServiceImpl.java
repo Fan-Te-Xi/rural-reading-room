@@ -7,21 +7,12 @@ import cn.shuxiang.room.dto.PageResult;
 import cn.shuxiang.room.dto.flow.DecisionRequest;
 import cn.shuxiang.room.dto.flow.FlowNodeDTO;
 import cn.shuxiang.room.dto.flow.FlowTemplateRequest;
-import cn.shuxiang.room.entity.AppRole;
-import cn.shuxiang.room.entity.FlowInstance;
 import cn.shuxiang.room.entity.FlowTemplate;
-import cn.shuxiang.room.entity.FormDef;
 import cn.shuxiang.room.exception.Problem;
-import cn.shuxiang.room.mapper.AppRoleMapper;
-import cn.shuxiang.room.mapper.FlowEngineMapper;
-import cn.shuxiang.room.mapper.FlowHistoryMapper;
 import cn.shuxiang.room.mapper.FlowMapper;
-import cn.shuxiang.room.mapper.FormMapper;
 import cn.shuxiang.room.security.Actor;
 import cn.shuxiang.room.service.FlowEngineService;
 import cn.shuxiang.room.service.FlowService;
-
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,40 +22,16 @@ import java.util.*;
 /** 审批模板、流程实例和待办处理。由 FlowController 传入已校验的参数。 */
 @Service
 public class FlowServiceImpl implements FlowService {
-    /** 查询拥有审批权限的角色。 */
-    private final AppRoleMapper roleMapper;
-
-    /** 检查已发布的表单是否正在使用待停用的审批模板。 */
-    private final FormMapper forms;
-
-    /** 读取提交审批时保存的业务内容。 */
-    private final FlowEngineMapper instances;
-
-    /** 检查当前用户是否办理过这份申请。 */
-    private final FlowHistoryMapper history;
+    /** 本模块的数据访问入口。 */
+    private final FlowMapper mapper;
 
     /** 转换审批步骤和业务内容并记录操作日志。 */
     private final RoomSupport db;
 
-    /** 管理审批模板并查询申请列表、详情和办理记录。 */
-    private final FlowMapper mapper;
-
     /** 检查审批规则并执行同意、驳回或撤回操作。 */
     private final FlowEngineService engine;
 
-    public FlowServiceImpl(
-            AppRoleMapper roleMapper,
-            FormMapper forms,
-            FlowEngineMapper instances,
-            FlowHistoryMapper history,
-            FlowMapper mapper,
-            RoomSupport db,
-            FlowEngineService engine) {
-        this.roleMapper = roleMapper;
-
-        this.forms = forms;
-        this.instances = instances;
-        this.history = history;
+    public FlowServiceImpl(FlowMapper mapper, RoomSupport db, FlowEngineService engine) {
 
         this.mapper = mapper;
         this.db = db;
@@ -76,11 +43,7 @@ public class FlowServiceImpl implements FlowService {
     public List<Row> templates(Actor actor) {
         boolean all = actor.can("flow.edit");
         var result = new ArrayList<Row>();
-        for (var template :
-                mapper.selectList(
-                        Wrappers.<FlowTemplate>lambdaQuery()
-                                .eq(!all, FlowTemplate::getEnabled, true)
-                                .orderByAsc(FlowTemplate::getId))) {
+        for (var template : mapper.templates(all)) {
             String permission = "EVENT".equals(template.getPurpose()) ? "event.edit" : "form.edit";
             if (!all && !actor.can(permission)) continue;
             Row row = new Row();
@@ -99,9 +62,7 @@ public class FlowServiceImpl implements FlowService {
     @Override
     public List<Row> roles() {
         var roles = new ArrayList<Row>();
-        for (var role :
-                roleMapper.selectList(
-                        Wrappers.<AppRole>lambdaQuery().orderByAsc(AppRole::getCode))) {
+        for (var role : mapper.reviewRoles()) {
             if (!Arrays.asList(role.getPermissions().split(",")).contains("flow.review")) continue;
             Row row = new Row();
             row.put("code", role.getCode());
@@ -120,7 +81,7 @@ public class FlowServiceImpl implements FlowService {
         template.setPurpose(t.purpose());
         template.setNodes(db.encode(engine.validate(t.nodes())));
         template.setEnabled(t.enabled());
-        Problem.changed(mapper.insert(template));
+        Problem.changed(mapper.insertFlowTemplate(template));
         long id = template.getId();
         db.audit(actor, "新建流程模板", t.name());
         return Map.of("id", id);
@@ -131,23 +92,8 @@ public class FlowServiceImpl implements FlowService {
     @Override
     public void edit(long id, Actor actor, FlowTemplateRequest t) {
         Problem.require(mapper.lockTemplate(id));
-        if (!t.enabled())
-            Problem.check(
-                    !forms.exists(
-                            Wrappers.<FormDef>lambdaQuery()
-                                    .eq(FormDef::getFlowId, id)
-                                    .eq(FormDef::getPublished, true)),
-                    "有已发布表单正使用该流程，请先停用表单或调整关联");
-        Problem.changed(
-                mapper.update(
-                        Wrappers.<FlowTemplate>lambdaUpdate()
-                                .set(FlowTemplate::getName, t.name().strip())
-                                .set(FlowTemplate::getNodes, db.encode(engine.validate(t.nodes())))
-                                .set(FlowTemplate::getEnabled, t.enabled())
-                                .setIncrBy(FlowTemplate::getRev, 1)
-                                .eq(FlowTemplate::getId, id)
-                                .eq(FlowTemplate::getRev, t.rev())
-                                .eq(FlowTemplate::getPurpose, t.purpose())));
+        if (!t.enabled()) Problem.check(!mapper.publishedForms(id), "有已发布表单正使用该流程，请先停用表单或调整关联");
+        Problem.changed(mapper.updateTemplate(t, db.encode(engine.validate(t.nodes())), id));
         db.audit(actor, "修改流程模板", t.name());
     }
 
@@ -159,7 +105,7 @@ public class FlowServiceImpl implements FlowService {
             return new PageResult(List.of(), 0, page, size);
         PageResult result =
                 PageResult.from(
-                        instances.flows(
+                        mapper.flows(
                                 PageResult.request(page, size),
                                 tab,
                                 actor.id(),
@@ -190,23 +136,15 @@ public class FlowServiceImpl implements FlowService {
     /** 先核验访问范围，再返回申请快照及逐步处理记录，防止通过猜测编号读取他人材料。 */
     @Override
     public Row detail(long id, Actor actor) {
-        Row flow = Problem.require(instances.summary(id));
+        Row flow = Problem.require(mapper.summary(id));
         describe(actor, flow);
         Problem.allow(
                 actor.can("flow.edit")
                         || flow.num("initiatorId") == actor.id()
                         || flow.flag("canReview")
-                        || history.participated(id, actor.id()));
-        flow.put(
-                "payload",
-                db.decode(
-                        Problem.require(
-                                        instances.selectOne(
-                                                Wrappers.<FlowInstance>lambdaQuery()
-                                                        .select(FlowInstance::getPayload)
-                                                        .eq(FlowInstance::getId, id)))
-                                .getPayload()));
-        flow.put("history", history.listByInstance(id));
+                        || mapper.participated(id, actor.id()));
+        flow.put("payload", db.decode(Problem.require(mapper.payload(id)).getPayload()));
+        flow.put("history", mapper.listByInstance(id));
         return flow;
     }
 

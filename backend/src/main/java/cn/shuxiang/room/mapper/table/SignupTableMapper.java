@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Signup;
@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** 报名映射。同一读者在同一场活动中只有一条报名，签到时给原记录补上时间。 */
-public interface SignupMapper extends BaseMapper<Signup> {
+public interface SignupTableMapper extends BaseMapper<Signup> {
     /** 只撤销未签到的报名。 */
     default int cancelSignup(long id, long memberId) {
         return delete(

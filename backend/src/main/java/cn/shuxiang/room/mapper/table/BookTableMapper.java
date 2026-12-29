@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Book;
@@ -15,7 +15,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /** 管理书目，查询库存和热门书籍。 */
-public interface BookMapper extends BaseMapper<Book> {
+public interface BookTableMapper extends BaseMapper<Book> {
     /** 从实际书目中取去重后的分类。 */
     default List<String> categories() {
         return selectList(

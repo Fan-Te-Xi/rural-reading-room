@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.Member;
@@ -15,7 +15,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** 读者映射。借阅证号供柜台使用，表间关联使用不可变的读者编号。 */
-public interface MemberMapper extends BaseMapper<Member> {
+public interface MemberTableMapper extends BaseMapper<Member> {
     /** 先锁证再数借单，避免同一个人同时在两个窗口突破借阅上限。 */
     default Member lockMember(String cardNo) {
         return selectOne(

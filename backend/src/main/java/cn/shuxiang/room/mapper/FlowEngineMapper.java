@@ -1,74 +1,133 @@
 package cn.shuxiang.room.mapper;
 
-import cn.shuxiang.room.common.Row;
+import cn.shuxiang.room.dto.flow.FlowNodeDTO;
+import cn.shuxiang.room.entity.AppRole;
+import cn.shuxiang.room.entity.FlowHistory;
 import cn.shuxiang.room.entity.FlowInstance;
+import cn.shuxiang.room.entity.FlowTemplate;
+import cn.shuxiang.room.entity.ReadingEvent;
+import cn.shuxiang.room.mapper.table.AppRoleTableMapper;
+import cn.shuxiang.room.mapper.table.AppUserTableMapper;
+import cn.shuxiang.room.mapper.table.FlowHistoryTableMapper;
+import cn.shuxiang.room.mapper.table.FlowInstanceTableMapper;
+import cn.shuxiang.room.mapper.table.FlowTemplateTableMapper;
+import cn.shuxiang.room.mapper.table.FormEntryTableMapper;
+import cn.shuxiang.room.mapper.table.ReadingEventTableMapper;
 
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 
-import org.apache.ibatis.annotations.Param;
+import org.springframework.stereotype.Repository;
 
-import java.util.List;
+import java.time.*;
 
-/** 保存审批申请，按当前用户权限查询流程。 */
-public interface FlowEngineMapper extends BaseMapper<FlowInstance> {
-    /** 按发起人、办理历史或分派角色筛选申请，普通用户只能看与自己有关的任务。 */
-    default Page<Row> flows(Page<Row> page, String tab, long actorId, String role, boolean admin) {
-        var query = Wrappers.<FlowInstance>query();
-        switch (tab) {
-            case "mine" -> query.eq("f.initiator_id", actorId);
-            case "done" ->
-                    query.exists(
-                            "select 1 from flow_history h where h.instance_id=f.id and"
-                                    + " h.actor_id={0} and h.action in ('APPROVE','REJECT')",
-                            actorId);
-            case "todo" ->
-                    query.eq("f.state", "PENDING")
-                            .eq("f.assigned_role", role)
-                            .and(
-                                    q ->
-                                            q.ne("f.initiator_id", actorId)
-                                                    .or()
-                                                    .eq("f.allow_self", true));
-            case "all" -> {
-                if (!admin)
-                    query.and(
-                            q ->
-                                    q.eq("f.initiator_id", actorId)
-                                            .or(
-                                                    r ->
-                                                            r.eq("f.assigned_role", role)
-                                                                    .eq("f.state", "PENDING"))
-                                            .or()
-                                            .exists(
-                                                    "select 1 from flow_history h where"
-                                                        + " h.instance_id=f.id and h.actor_id={0}",
-                                                    actorId));
-            }
-            default -> throw new IllegalArgumentException("未知审批视图");
-        }
-        page.setRecords(summaries(page, query.orderByDesc("f.id")));
-        return page;
+/** FlowEngineService 对应的数据访问入口。 */
+@Repository
+public class FlowEngineMapper {
+    /** 统计当前步骤有资格审批的用户数量。 */
+    private final AppUserTableMapper appUserTable;
+
+    /** 核对每个审批角色是否拥有审批权限。 */
+    private final AppRoleTableMapper appRoleTable;
+
+    /** 读取并锁定本次申请使用的审批模板。 */
+    private final FlowTemplateTableMapper flowTemplateTable;
+
+    /** 记录申请发起和每一步审批的处理结果。 */
+    private final FlowHistoryTableMapper flowHistoryTable;
+
+    /** 审批结束时核对活动时间并更新活动状态。 */
+    private final ReadingEventTableMapper readingEventTable;
+
+    /** 审批结束时更新表单填报记录的状态。 */
+    private final FormEntryTableMapper formEntryTable;
+
+    /** 保存审批申请并更新当前步骤和审批结果。 */
+    private final FlowInstanceTableMapper flowInstanceTable;
+
+    public FlowEngineMapper(
+            AppUserTableMapper appUserTable,
+            AppRoleTableMapper appRoleTable,
+            FlowTemplateTableMapper flowTemplateTable,
+            FlowHistoryTableMapper flowHistoryTable,
+            ReadingEventTableMapper readingEventTable,
+            FormEntryTableMapper formEntryTable,
+            FlowInstanceTableMapper flowInstanceTable) {
+        this.appUserTable = appUserTable;
+        this.appRoleTable = appRoleTable;
+        this.flowTemplateTable = flowTemplateTable;
+        this.flowHistoryTable = flowHistoryTable;
+        this.readingEventTable = readingEventTable;
+        this.formEntryTable = formEntryTable;
+        this.flowInstanceTable = flowInstanceTable;
     }
 
-    /** 先查摘要，服务层确认访问权限后才读取申请内容。 */
-    default Row summary(long id) {
-        return summaries(null, Wrappers.<FlowInstance>query().eq("f.id", id)).stream()
-                .findFirst()
-                .orElse(null);
+    /** 按角色代码查找角色。 */
+    public AppRole findAppRole(String code) {
+        return appRoleTable.selectById(code);
     }
 
-    /** 联查发起人姓名和当前审批角色名称。 */
-    List<Row> summaries(Page<Row> page, @Param(Constants.WRAPPER) QueryWrapper<FlowInstance> query);
+    /** 加锁后再检查模板，以免编辑与送审同时发生。 */
+    public FlowTemplate lockTemplate(long id) {
+        return flowTemplateTable.lockTemplate(id);
+    }
+
+    /** 统计有资格审批的账号，禁止自审时排除申请人。 */
+    public long reviewers(String role, boolean allowSelf, long actorId) {
+        return appUserTable.reviewers(role, allowSelf, actorId);
+    }
+
+    /** 新增审批申请。 */
+    public int insertFlowInstance(FlowInstance item) {
+        return flowInstanceTable.insert(item);
+    }
+
+    /** 新增审批历史。 */
+    public int insertFlowHistory(FlowHistory item) {
+        return flowHistoryTable.insert(item);
+    }
 
     /** 处理前锁定申请，防止两个人同时办理同一个步骤。 */
-    default FlowInstance lockInstance(long id) {
-        return selectOne(
-                Wrappers.<FlowInstance>lambdaQuery()
-                        .eq(FlowInstance::getId, id)
-                        .last("FOR UPDATE"));
+    public FlowInstance lockInstance(long id) {
+        return flowInstanceTable.lockInstance(id);
+    }
+
+    /** 将申请交给下一审批节点。 */
+    public int advance(int step, FlowNodeDTO next, long id) {
+        return flowInstanceTable.update(
+                Wrappers.<FlowInstance>lambdaUpdate()
+                        .set(FlowInstance::getStepNo, step + 1)
+                        .set(FlowInstance::getAssignedRole, next.role())
+                        .set(FlowInstance::getAllowSelf, next.allowSelf())
+                        .eq(FlowInstance::getId, id));
+    }
+
+    /** 保存审批结果和结束时间。 */
+    public int finish(String state, LocalDateTime now, long id) {
+        return flowInstanceTable.update(
+                Wrappers.<FlowInstance>lambdaUpdate()
+                        .set(FlowInstance::getState, state)
+                        .set(FlowInstance::getFinishedAt, now)
+                        .set(FlowInstance::getAssignedRole, null)
+                        .eq(FlowInstance::getId, id));
+    }
+
+    /** 先锁活动，再检查剩余名额。 */
+    public ReadingEvent lock(long id) {
+        return readingEventTable.lock(id);
+    }
+
+    /** 更新活动发布状态。 */
+    public int completeEvent(String target, long objectId) {
+        return readingEventTable.update(
+                Wrappers.<ReadingEvent>lambdaUpdate()
+                        .set(ReadingEvent::getState, target)
+                        .setIncrBy(ReadingEvent::getRev, 1)
+                        .eq(ReadingEvent::getId, objectId)
+                        .eq(ReadingEvent::getState, "PENDING"));
+    }
+
+    /** 仅审批中的记录允许回写审批结果。 */
+    public int complete(long id, String state) {
+        return formEntryTable.complete(id, state);
     }
 }

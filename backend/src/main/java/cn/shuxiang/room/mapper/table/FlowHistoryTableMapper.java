@@ -1,4 +1,4 @@
-package cn.shuxiang.room.mapper;
+package cn.shuxiang.room.mapper.table;
 
 import cn.shuxiang.room.common.Row;
 import cn.shuxiang.room.entity.FlowHistory;
@@ -13,7 +13,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /** 记录每一步审批的办理人和处理意见。 */
-public interface FlowHistoryMapper extends BaseMapper<FlowHistory> {
+public interface FlowHistoryTableMapper extends BaseMapper<FlowHistory> {
     /** 检查用户是否办理过指定申请，决定他能否查看详情。 */
     default boolean participated(long instanceId, long actorId) {
         return exists(

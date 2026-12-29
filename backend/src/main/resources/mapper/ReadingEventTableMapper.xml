@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="cn.shuxiang.room.mapper.ReadingEventMapper">
+<mapper namespace="cn.shuxiang.room.mapper.table.ReadingEventTableMapper">
     <!-- 固定查询列和表关系，筛选值由 MyBatis-Plus 的条件构造器绑定。 -->
     <select id="withAttendance" resultType="cn.shuxiang.room.common.Row">
         SELECT e.*,
